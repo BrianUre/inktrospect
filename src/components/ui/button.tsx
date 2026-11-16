@@ -1,0 +1,64 @@
+import { cva, type VariantProps } from "class-variance-authority";
+import { Loader2 } from "lucide-react";
+import type { ButtonHTMLAttributes, ReactElement } from "react";
+
+import { cn } from "@/utils/cn";
+
+const buttonVariants = cva(
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-full font-medium transition duration-150 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-50",
+  {
+    variants: {
+      variant: {
+        primary: "bg-slate-900 text-white hover:bg-slate-800",
+        outline:
+          "border border-slate-200 bg-white/80 text-slate-700 shadow-sm backdrop-blur hover:bg-white",
+        ghost: "text-slate-600 hover:bg-slate-900/5 hover:text-slate-900",
+      },
+      size: {
+        sm: "h-8 px-3 text-sm",
+        md: "h-10 px-4 text-sm",
+        icon: "size-12",
+      },
+    },
+    defaultVariants: {
+      variant: "primary",
+      size: "md",
+    },
+  },
+);
+
+interface ButtonProps
+  extends
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  isLoading?: boolean;
+}
+
+function Button({
+  className,
+  variant,
+  size,
+  isLoading = false,
+  disabled,
+  children,
+  type = "button",
+  ...props
+}: ButtonProps): ReactElement {
+  return (
+    <button
+      type={type}
+      className={cn(buttonVariants({ variant, size }), className)}
+      disabled={isLoading || disabled}
+      aria-busy={isLoading}
+      {...props}
+    >
+      {isLoading ? (
+        <Loader2 className="size-4 animate-spin" aria-hidden />
+      ) : null}
+      {children}
+    </button>
+  );
+}
+
+export { Button, buttonVariants };
+export type { ButtonProps };

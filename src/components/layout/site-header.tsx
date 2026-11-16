@@ -1,0 +1,32 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { ReactElement, ReactNode } from "react";
+
+interface SiteHeaderProps {
+  children?: ReactNode;
+}
+
+function SiteHeader({ children }: SiteHeaderProps): ReactElement {
+  return (
+    <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4">
+      <Link
+        href="/"
+        className="rounded-md focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none"
+      >
+        <Image
+          src="/Inktrospect-font-logo-04.svg"
+          alt="Inktrospect"
+          width={326}
+          height={93}
+          // A small vector logo; the image optimizer would only rasterize it.
+          unoptimized
+          preload
+          className="h-9 w-auto"
+        />
+      </Link>
+      {children}
+    </header>
+  );
+}
+
+export { SiteHeader };

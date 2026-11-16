@@ -14,7 +14,6 @@ interface UiCopyInterface {
   noPromptsHint: string;
   endOfDeck: string;
   shuffleAgain: string;
-  slowDown: string;
   loadFailed: string;
   language: string;
   swipeHint: string;
@@ -35,8 +34,6 @@ const UI_COPY: Record<Language, UiCopyInterface> = {
     noPromptsHint: "Try another category or tag.",
     endOfDeck: "You've seen every prompt here.",
     shuffleAgain: "Shuffle again",
-    slowDown:
-      "Take a moment to read each prompt. You can filter them by tapping the Inkie at the top.",
     loadFailed: "We couldn't load more prompts. Please try again.",
     language: "Language",
     swipeHint: "Swipe or use the arrow keys",
@@ -55,8 +52,6 @@ const UI_COPY: Record<Language, UiCopyInterface> = {
     noPromptsHint: "Prueba con otra categoría o etiqueta.",
     endOfDeck: "Ya has visto todas las preguntas.",
     shuffleAgain: "Volver a mezclar",
-    slowDown:
-      "Tómate un momento para leer cada pregunta. Puedes filtrarlas tocando a Inkie arriba.",
     loadFailed: "No pudimos cargar más preguntas. Inténtalo de nuevo.",
     language: "Idioma",
     swipeHint: "Desliza o usa las flechas",
@@ -75,8 +70,6 @@ const UI_COPY: Record<Language, UiCopyInterface> = {
     noPromptsHint: "Essaie une autre catégorie ou étiquette.",
     endOfDeck: "Tu as vu toutes les questions.",
     shuffleAgain: "Mélanger à nouveau",
-    slowDown:
-      "Prends le temps de lire chaque question. Tu peux les filtrer en touchant Inkie en haut.",
     loadFailed: "Impossible de charger plus de questions. Réessaie.",
     language: "Langue",
     swipeHint: "Glisse ou utilise les flèches",

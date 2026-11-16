@@ -31,11 +31,6 @@ import {
   clampIndex,
   shouldFetchMore,
 } from "../utils/prompt-deck";
-import {
-  isSwipingTooFast,
-  recordSwipe,
-  SWIPE_PAUSE_MS,
-} from "../utils/swipe-pace";
 import { getUiCopy } from "../utils/ui-copy";
 import { PromptCard } from "./prompt-card";
 import { PromptFilterMenu } from "./prompt-filter-menu";
@@ -68,10 +63,8 @@ function PromptDeck({
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isExhausted, setIsExhausted] = useState(isInitiallyExhausted);
-  const [isPaused, setIsPaused] = useState(false);
   const [isShuffling, setIsShuffling] = useState(false);
   const isFetchingRef = useRef(false);
-  const swipeTimestampsRef = useRef<number[]>([]);
 
   const currentPrompt = deck.at(index) ?? null;
   const currentCategorySlug = currentPrompt?.category.slug ?? null;
@@ -105,32 +98,12 @@ function PromptDeck({
 
   const goTo = useCallback(
     (step: 1 | -1): void => {
-      if (isPaused) {
-        return;
-      }
-
       const nextIndex = clampIndex({
         index: index + step,
         deckSize: deck.length,
       });
 
       if (nextIndex === index) {
-        return;
-      }
-
-      // Only forward swipes count toward pace: going back to re-read is never rushing.
-      if (step === 1) {
-        swipeTimestampsRef.current = recordSwipe(
-          swipeTimestampsRef.current,
-          performance.now(),
-        );
-      }
-
-      if (step === 1 && isSwipingTooFast(swipeTimestampsRef.current)) {
-        swipeTimestampsRef.current = [];
-        setIsPaused(true);
-        toast(copy.slowDown, { duration: SWIPE_PAUSE_MS });
-        window.setTimeout(() => setIsPaused(false), SWIPE_PAUSE_MS);
         return;
       }
 
@@ -147,7 +120,7 @@ function PromptDeck({
         void loadMore();
       }
     },
-    [isPaused, index, deck.length, isExhausted, loadMore, copy.slowDown],
+    [index, deck.length, isExhausted, loadMore],
   );
 
   useEffect(() => {
@@ -259,7 +232,7 @@ function PromptDeck({
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  drag={isPaused ? false : "x"}
+                  drag="x"
                   dragConstraints={{ left: 0, right: 0 }}
                   dragElastic={0.4}
                   onDragEnd={handleDragEnd}
@@ -301,7 +274,7 @@ function PromptDeck({
                 variant="outline"
                 size="icon"
                 onClick={() => goTo(-1)}
-                disabled={index === 0 || isPaused}
+                disabled={index === 0}
                 aria-label={copy.previousPrompt}
                 title={copy.previousPrompt}
                 data-testid="prompt-previous"
@@ -315,7 +288,7 @@ function PromptDeck({
                 variant="outline"
                 size="icon"
                 onClick={() => goTo(1)}
-                disabled={isLastPrompt || isPaused}
+                disabled={isLastPrompt}
                 aria-label={copy.nextPrompt}
                 title={copy.nextPrompt}
                 data-testid="prompt-next"

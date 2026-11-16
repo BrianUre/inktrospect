@@ -30,7 +30,7 @@ skill docs and vendor references this project follows.
 - `src/features/prompts/`: the prompts feature
   - `api/`: read functions that take a Supabase client, used by the server page and by the
     client deck to load more
-  - `utils/`: pure domain logic (filters, deck paging, swipe pace, parsing)
+  - `utils/`: pure domain logic (filters, deck paging, parsing)
   - `components/`, `hooks/`, `types/`, `fixtures/` (test data)
 - `src/types/database.ts`: generated; regenerate with `npm run db:types`, never edit by hand
 

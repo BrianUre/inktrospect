@@ -1,0 +1,61 @@
+# Inktrospect
+
+@AGENTS.md
+
+## Goal
+
+Inktrospect is a journaling app. This repository is its Next.js rewrite, starting with the one
+feature worth keeping from the previous app (`../journalink`): **prompts**. A visitor browses
+journaling prompts one at a time, filters them by category or tag, and reads them in English,
+Spanish or French. The prompts page is public, so there is no authentication yet.
+
+**Read [DOCS.md](DOCS.md) before changing anything.** It indexes the engineering standards,
+skill docs and vendor references this project follows.
+
+## Stack
+
+- **Next.js 16** (App Router, Cache Components, Turbopack): read `node_modules/next/dist/docs/`
+  before using an API you haven't checked; this version differs from older training data
+- **Supabase**: Postgres with RLS, queried with `@supabase/supabase-js` / `@supabase/ssr`.
+  Local stack via the Supabase CLI on ports **573xx** (API `57321`, DB `57322`, Studio `57323`)
+- **Tailwind CSS 4**, CVA, `cn()`, Framer Motion, Lucide, Sonner, nuqs (URL state)
+- **Zod** at boundaries, **Vitest** for unit tests
+- Serverless deploy target: **Vercel** + hosted Supabase
+
+## Layout
+
+- `supabase/migrations/`: schema, RLS policies and the SQL query functions
+  (`get_random_prompts`, `get_daily_prompt`, `get_popular_tags`, `get_categories`, `prompt_card`)
+- `supabase/seed.sql`: local seed data (6 categories, 12 tags, 30 prompts × 3 languages)
+- `src/features/prompts/`: the prompts feature
+  - `api/`: read functions that take a Supabase client, used by the server page and by the
+    client deck to load more
+  - `utils/`: pure domain logic (filters, deck paging, swipe pace, parsing)
+  - `components/`, `hooks/`, `types/`, `fixtures/` (test data)
+- `src/types/database.ts`: generated; regenerate with `npm run db:types`, never edit by hand
+
+## Decisions
+
+- **Reads go through SQL functions (RPC)**, not table queries: random ordering, per-language
+  joins and tag aggregation belong in Postgres. They are `SECURITY INVOKER`, so RLS still applies.
+- **All tables are read-only for `anon`/`authenticated`.** Writes need the service role
+  (Supabase dashboard, seed or future admin tooling).
+- **Filter state is in the URL** (`?lang=&category=&tag=`); changing it re-renders the page on
+  the server, and the deck resets via its `key`.
+- `api/` holds read functions; `actions/` is reserved for Server Actions once there are mutations.
+
+## Roadmap (not built yet)
+
+Supabase Auth → saved prompts (favorite / for later) → replies (journal entries) → user tags
+→ admin prompt editor → AI translation of new prompts. The old implementation of each lives in
+`../journalink/back/src/models/` for reference.
+
+## Commands
+
+```bash
+npm run db:start   # start local Supabase (prints keys)
+npm run db:reset   # re-apply migrations + seed
+npm run db:types   # regenerate src/types/database.ts
+npm run dev        # http://localhost:3000
+npm run check      # format:check → lint → typecheck → build → test
+```

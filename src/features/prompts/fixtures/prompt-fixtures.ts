@@ -1,0 +1,64 @@
+import type { PromptInterface } from "../types/prompt";
+
+const category = { id: 1, slug: "introspection", name: "Introspection" };
+
+function buildPrompt(id: number): PromptInterface {
+  return {
+    id,
+    content: `Prompt number ${id}`,
+    category,
+    tags: [{ id: 4, name: "emotions" }],
+  };
+}
+
+const firstPrompt = buildPrompt(1);
+const secondPrompt = buildPrompt(2);
+const thirdPrompt = buildPrompt(3);
+
+/** A row shaped like the output of the `prompt_card` SQL function. */
+const validPromptCardRow: unknown = firstPrompt;
+
+const promptCardRowMissingContent: unknown = {
+  id: 9,
+  category,
+  tags: [],
+};
+
+const invalidShapeErrorCode = "INVALID_PROMPT_SHAPE";
+
+const searchParams = {
+  valid: { lang: "fr", category: "2", tag: "5" },
+  malformed: { lang: "de", category: "-3", tag: ["5", "6"] },
+};
+
+const parsedFilters = {
+  valid: { language: "fr", categoryId: 2, tagId: 5 },
+  defaults: { language: "en", categoryId: null, tagId: null },
+} as const;
+
+const unknownLanguage = "de";
+const defaultLanguage = "en";
+
+const swipeTimestamps = {
+  rushed: [1000, 1600, 2200],
+  relaxed: [1000, 1600, 4000],
+  tooFew: [1000, 1200],
+  history: [100, 200, 300],
+  next: 400,
+  afterRecording: [200, 300, 400],
+};
+
+export {
+  buildPrompt,
+  defaultLanguage,
+  firstPrompt,
+  invalidShapeErrorCode,
+  parsedFilters,
+  promptCardRowMissingContent,
+  searchParams,
+  secondPrompt,
+  swipeTimestamps,
+  thirdPrompt,
+  unknownLanguage,
+  validPromptCardRow,
+};

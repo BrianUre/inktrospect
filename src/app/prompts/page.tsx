@@ -8,7 +8,7 @@ import { getRandomPrompts } from "@/features/prompts/api/get-random-prompts";
 import { LanguageSwitcher } from "@/features/prompts/components/language-switcher";
 import { PromptDeck } from "@/features/prompts/components/prompt-deck";
 import type { PromptInterface } from "@/features/prompts/types/prompt";
-import { appendBatch, BATCH_SIZE } from "@/features/prompts/utils/prompt-deck";
+import { BATCH_SIZE, mergePrompts } from "@/features/prompts/utils/prompt-deck";
 import {
   filtersKey,
   hasActiveFilters,
@@ -46,7 +46,7 @@ export default async function PromptsPage({
   const leadingPrompt = dailyPrompt?.ok ? dailyPrompt.value : null;
   const leadingPrompts: PromptInterface[] =
     leadingPrompt === null ? [] : [leadingPrompt];
-  const initialPrompts = appendBatch(leadingPrompts, randomPrompts.value);
+  const initialPrompts = mergePrompts(leadingPrompts, randomPrompts.value);
 
   return (
     <>
@@ -58,7 +58,7 @@ export default async function PromptsPage({
           key={filtersKey(filters)}
           initialPrompts={initialPrompts}
           dailyPromptId={leadingPrompt?.id ?? null}
-          isInitiallyExhausted={randomPrompts.value.length < BATCH_SIZE}
+          isFirstRoundComplete={randomPrompts.value.length < BATCH_SIZE}
           filters={filters}
           filterOptions={filterOptions.value}
         />

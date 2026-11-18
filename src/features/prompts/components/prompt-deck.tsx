@@ -6,7 +6,7 @@ import {
   type PanInfo,
   useReducedMotion,
 } from "framer-motion";
-import { ChevronLeft, ChevronRight, Shuffle } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   type ReactElement,
   useCallback,
@@ -32,8 +32,9 @@ import type { PromptFiltersInterface, PromptInterface } from "../types/prompt";
 import { getCategoryTheme } from "../utils/category-theme";
 import {
   appendBatch,
-  BATCH_SIZE,
   clampIndex,
+  createPromptDeck,
+  getExcludedIds,
   shouldFetchMore,
 } from "../utils/prompt-deck";
 import { getUiCopy } from "../utils/ui-copy";
@@ -47,7 +48,7 @@ interface PromptDeckProps {
   initialPrompts: PromptInterface[];
   dailyPromptId: number | null;
   /** True when the first batch already held every prompt matching the filters. */
-  isInitiallyExhausted: boolean;
+  isFirstRoundComplete: boolean;
   filters: PromptFiltersInterface;
   filterOptions: PromptFilterOptionsInterface;
 }
@@ -55,7 +56,7 @@ interface PromptDeckProps {
 function PromptDeck({
   initialPrompts,
   dailyPromptId,
-  isInitiallyExhausted,
+  isFirstRoundComplete,
   filters,
   filterOptions,
 }: PromptDeckProps): ReactElement {
@@ -64,56 +65,71 @@ function PromptDeck({
   const shouldReduceMotion = useReducedMotion();
   const copy = getUiCopy(filters.language);
 
-  const [deck, setDeck] = useState(initialPrompts);
+  const [deck, setDeck] = useState(() =>
+    createPromptDeck({
+      prompts: initialPrompts,
+      isRoundComplete: isFirstRoundComplete,
+    }),
+  );
   const [index, setIndex] = useState(0);
   const [slide, setSlide] = useState<PromptSlideCustomInterface>({
     direction: 1,
     exitDistance: PROMPT_SLIDE_DISTANCE,
   });
-  const [isExhausted, setIsExhausted] = useState(isInitiallyExhausted);
-  const [isShuffling, setIsShuffling] = useState(false);
   const carouselRef = useRef<HTMLElement>(null);
   const isFetchingRef = useRef(false);
 
-  const currentPrompt = deck.at(index) ?? null;
+  const deckSize = deck.prompts.length;
+  const currentPrompt = deck.prompts.at(index) ?? null;
   const currentCategorySlug = currentPrompt?.category.slug ?? null;
   const { color } = getCategoryTheme(currentCategorySlug);
-  const isLastPrompt = index >= deck.length - 1;
+  const isLastPrompt = index >= deckSize - 1;
   const slideCustom: PromptSlideCustomInterface = shouldReduceMotion
     ? { direction: 0, exitDistance: 0 }
     : slide;
 
-  const loadMore = useCallback(async (): Promise<void> => {
-    if (isFetchingRef.current) {
-      return;
-    }
+  const loadMore = useCallback(
+    async (currentIndex: number): Promise<void> => {
+      if (isFetchingRef.current) {
+        return;
+      }
 
-    isFetchingRef.current = true;
-    const result = await getRandomPrompts(supabase, {
-      filters,
-      excludeIds: deck.map((prompt) => prompt.id),
-    });
-    isFetchingRef.current = false;
+      isFetchingRef.current = true;
+      let nextDeck = deck;
 
-    if (!result.ok) {
-      toast.error(copy.loadFailed);
-      return;
-    }
+      // Keep going while the queue is short, so a round that runs out is followed straight away
+      // by the next shuffled one and the visitor never reaches an end.
+      while (
+        shouldFetchMore({ deckSize: nextDeck.prompts.length, currentIndex })
+      ) {
+        const result = await getRandomPrompts(supabase, {
+          filters,
+          excludeIds: getExcludedIds(nextDeck),
+        });
 
-    // A short batch means the server has nothing left for these filters.
-    if (result.value.length < BATCH_SIZE) {
-      setIsExhausted(true);
-    }
+        if (!result.ok) {
+          toast.error(copy.loadFailed);
+          break;
+        }
 
-    setDeck((previous) => appendBatch(previous, result.value));
-  }, [supabase, filters, deck, copy.loadFailed]);
+        const grownDeck = appendBatch(nextDeck, result.value);
+
+        if (grownDeck === nextDeck) {
+          break;
+        }
+
+        nextDeck = grownDeck;
+        setDeck(nextDeck);
+      }
+
+      isFetchingRef.current = false;
+    },
+    [supabase, filters, deck, copy.loadFailed],
+  );
 
   const goTo = useCallback(
     (step: 1 | -1, exitDistance: number = PROMPT_SLIDE_DISTANCE): void => {
-      const nextIndex = clampIndex({
-        index: index + step,
-        deckSize: deck.length,
-      });
+      const nextIndex = clampIndex({ index: index + step, deckSize });
 
       if (nextIndex === index) {
         return;
@@ -122,17 +138,11 @@ function PromptDeck({
       setSlide({ direction: step, exitDistance });
       setIndex(nextIndex);
 
-      if (
-        shouldFetchMore({
-          deckSize: deck.length,
-          currentIndex: nextIndex,
-          isExhausted,
-        })
-      ) {
-        void loadMore();
+      if (shouldFetchMore({ deckSize, currentIndex: nextIndex })) {
+        void loadMore(nextIndex);
       }
     },
-    [index, deck.length, isExhausted, loadMore],
+    [index, deckSize, loadMore],
   );
 
   useEffect(() => {
@@ -174,22 +184,6 @@ function PromptDeck({
     if (info.offset.x > SWIPE_DISTANCE) {
       goTo(-1, exitDistance);
     }
-  }
-
-  async function handleShuffle(): Promise<void> {
-    setIsShuffling(true);
-    const result = await getRandomPrompts(supabase, { filters });
-    setIsShuffling(false);
-
-    if (!result.ok) {
-      toast.error(copy.loadFailed);
-      return;
-    }
-
-    setDeck(result.value);
-    setIndex(0);
-    setSlide({ direction: 1, exitDistance: PROMPT_SLIDE_DISTANCE });
-    setIsExhausted(result.value.length < BATCH_SIZE);
   }
 
   async function handleTagSelect(tagId: number): Promise<void> {
@@ -239,8 +233,9 @@ function PromptDeck({
               className="relative flex w-full flex-1 items-center justify-center overflow-hidden py-8"
             >
               <AnimatePresence mode="wait" custom={slideCustom} initial={false}>
+                {/* Keyed by deck position: later rounds repeat prompts, but never a position. */}
                 <motion.div
-                  key={currentPrompt.id}
+                  key={index}
                   custom={slideCustom}
                   variants={promptSlide}
                   initial="enter"
@@ -262,23 +257,6 @@ function PromptDeck({
                 </motion.div>
               </AnimatePresence>
             </section>
-
-            {isExhausted && isLastPrompt ? (
-              <div
-                className="mb-6 flex flex-col items-center gap-3 text-center"
-                data-testid="prompt-deck-end"
-              >
-                <p className="text-slate-500">{copy.endOfDeck}</p>
-                <Button
-                  variant="outline"
-                  onClick={handleShuffle}
-                  isLoading={isShuffling}
-                >
-                  <Shuffle className="size-4" aria-hidden />
-                  {copy.shuffleAgain}
-                </Button>
-              </div>
-            ) : null}
 
             <nav
               className="flex items-center gap-6"

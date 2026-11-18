@@ -26,7 +26,8 @@ skill docs and vendor references this project follows.
 
 - `supabase/migrations/`: schema, RLS policies and the SQL query functions
   (`get_random_prompts`, `get_daily_prompt`, `get_popular_tags`, `get_categories`, `prompt_card`)
-- `supabase/seed.sql`: local seed data (6 categories, 12 tags, 30 prompts × 3 languages)
+- `supabase/seed.sql`: local seed data: the official Journalink prompt set (5 categories, 283 prompts × 3 languages,
+  original ids kept, no tags yet)
 - `src/features/prompts/`: the prompts feature
   - `api/`: read functions that take a Supabase client, used by the server page and by the
     client deck to load more

@@ -1,7 +1,8 @@
 import { Sparkles } from "lucide-react";
 import type { ReactElement } from "react";
 
-import { Chip } from "@/components/ui/chip";
+// Unused while tags are hidden.
+// import { Chip } from "@/components/ui/chip";
 
 import type { PromptInterface } from "../types/prompt";
 
@@ -17,8 +18,9 @@ function PromptCard({
   prompt,
   isDailyPrompt,
   dailyPromptLabel,
-  selectedTagId,
-  onTagSelect,
+  // Unused while tags are hidden.
+  // selectedTagId,
+  // onTagSelect,
 }: PromptCardProps): ReactElement {
   return (
     <article
@@ -36,8 +38,7 @@ function PromptCard({
         {prompt.content}
       </p>
 
-      <span className="text-sm text-slate-500">{prompt.category.name}</span>
-
+      {/* Tags hidden for now.
       {prompt.tags.length > 0 ? (
         <ul className="flex flex-wrap justify-center gap-2">
           {prompt.tags.map((tag) => (
@@ -54,6 +55,7 @@ function PromptCard({
           ))}
         </ul>
       ) : null}
+      */}
     </article>
   );
 }

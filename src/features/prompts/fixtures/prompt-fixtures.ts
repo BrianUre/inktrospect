@@ -1,4 +1,5 @@
 import type { PromptInterface } from "../types/prompt";
+import type { PromptDeckInterface } from "../utils/prompt-deck";
 
 const category = { id: 1, slug: "introspection", name: "Introspection" };
 
@@ -14,6 +15,20 @@ function buildPrompt(id: number): PromptInterface {
 const firstPrompt = buildPrompt(1);
 const secondPrompt = buildPrompt(2);
 const thirdPrompt = buildPrompt(3);
+
+/** A deck partway through its first round. */
+const deckMidRound: PromptDeckInterface = {
+  prompts: [firstPrompt, secondPrompt],
+  roundStart: 0,
+  isRoundComplete: false,
+};
+
+/** A deck that has dealt every prompt of its first round, ending on `thirdPrompt`. */
+const deckRoundComplete: PromptDeckInterface = {
+  prompts: [firstPrompt, secondPrompt, thirdPrompt],
+  roundStart: 0,
+  isRoundComplete: true,
+};
 
 /** A row shaped like the output of the `prompt_card` SQL function. */
 const validPromptCardRow: unknown = firstPrompt;
@@ -50,6 +65,8 @@ const swipeTimestamps = {
 
 export {
   buildPrompt,
+  deckMidRound,
+  deckRoundComplete,
   defaultLanguage,
   firstPrompt,
   invalidShapeErrorCode,

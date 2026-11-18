@@ -17,7 +17,12 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { fade, promptSlide } from "@/lib/animations/variants";
+import {
+  fade,
+  PROMPT_SLIDE_DISTANCE,
+  promptSlide,
+  type PromptSlideCustomInterface,
+} from "@/lib/animations/variants";
 import { createClient } from "@/lib/supabase/client";
 
 import type { PromptFilterOptionsInterface } from "../api/get-prompt-filter-options";
@@ -61,15 +66,22 @@ function PromptDeck({
 
   const [deck, setDeck] = useState(initialPrompts);
   const [index, setIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
+  const [slide, setSlide] = useState<PromptSlideCustomInterface>({
+    direction: 1,
+    exitDistance: PROMPT_SLIDE_DISTANCE,
+  });
   const [isExhausted, setIsExhausted] = useState(isInitiallyExhausted);
   const [isShuffling, setIsShuffling] = useState(false);
+  const carouselRef = useRef<HTMLElement>(null);
   const isFetchingRef = useRef(false);
 
   const currentPrompt = deck.at(index) ?? null;
   const currentCategorySlug = currentPrompt?.category.slug ?? null;
   const { color } = getCategoryTheme(currentCategorySlug);
   const isLastPrompt = index >= deck.length - 1;
+  const slideCustom: PromptSlideCustomInterface = shouldReduceMotion
+    ? { direction: 0, exitDistance: 0 }
+    : slide;
 
   const loadMore = useCallback(async (): Promise<void> => {
     if (isFetchingRef.current) {
@@ -97,7 +109,7 @@ function PromptDeck({
   }, [supabase, filters, deck, copy.loadFailed]);
 
   const goTo = useCallback(
-    (step: 1 | -1): void => {
+    (step: 1 | -1, exitDistance: number = PROMPT_SLIDE_DISTANCE): void => {
       const nextIndex = clampIndex({
         index: index + step,
         deckSize: deck.length,
@@ -107,7 +119,7 @@ function PromptDeck({
         return;
       }
 
-      setDirection(step);
+      setSlide({ direction: step, exitDistance });
       setIndex(nextIndex);
 
       if (
@@ -150,12 +162,17 @@ function PromptDeck({
     _event: PointerEvent | MouseEvent | TouchEvent,
     info: PanInfo,
   ): void {
+    // A swiped prompt leaves through the edge it was dragged towards, instead of
+    // springing back to the center first.
+    const exitDistance =
+      carouselRef.current?.offsetWidth ?? PROMPT_SLIDE_DISTANCE;
+
     if (info.offset.x < -SWIPE_DISTANCE) {
-      goTo(1);
+      goTo(1, exitDistance);
     }
 
     if (info.offset.x > SWIPE_DISTANCE) {
-      goTo(-1);
+      goTo(-1, exitDistance);
     }
   }
 
@@ -171,7 +188,7 @@ function PromptDeck({
 
     setDeck(result.value);
     setIndex(0);
-    setDirection(1);
+    setSlide({ direction: 1, exitDistance: PROMPT_SLIDE_DISTANCE });
     setIsExhausted(result.value.length < BATCH_SIZE);
   }
 
@@ -216,18 +233,15 @@ function PromptDeck({
         ) : (
           <>
             <section
+              ref={carouselRef}
               aria-roledescription="carousel"
               aria-live="polite"
               className="relative flex w-full flex-1 items-center justify-center overflow-hidden py-8"
             >
-              <AnimatePresence
-                mode="wait"
-                custom={shouldReduceMotion ? 0 : direction}
-                initial={false}
-              >
+              <AnimatePresence mode="wait" custom={slideCustom} initial={false}>
                 <motion.div
                   key={currentPrompt.id}
-                  custom={shouldReduceMotion ? 0 : direction}
+                  custom={slideCustom}
                   variants={promptSlide}
                   initial="enter"
                   animate="center"

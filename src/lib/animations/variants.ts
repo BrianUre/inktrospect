@@ -1,13 +1,29 @@
 import type { Variants } from "framer-motion";
 
-/** Horizontal slide for the prompt deck; `direction` is 1 (next) or -1 (previous). */
+/** How far, in pixels, a prompt slides when it is changed with the buttons or the keyboard. */
+const PROMPT_SLIDE_DISTANCE = 48;
+
+interface PromptSlideCustomInterface {
+  /** 1 (next), -1 (previous) or 0 (no horizontal movement). */
+  direction: number;
+  /** How far the leaving prompt travels; a swipe passes the deck width so it leaves the screen. */
+  exitDistance: number;
+}
+
+/** Horizontal slide for the prompt deck. The leaving prompt keeps moving the way it was going. */
 const promptSlide: Variants = {
-  enter: (direction: number) => ({ x: direction * 48, opacity: 0 }),
-  center: { x: 0, opacity: 1, transition: { duration: 0.2, ease: "easeOut" } },
-  exit: (direction: number) => ({
-    x: direction * -48,
+  enter: ({ direction }: PromptSlideCustomInterface) => ({
+    x: direction * PROMPT_SLIDE_DISTANCE,
     opacity: 0,
-    transition: { duration: 0.15, ease: "easeIn" },
+  }),
+  center: { x: 0, opacity: 1, transition: { duration: 0.2, ease: "easeOut" } },
+  exit: ({ direction, exitDistance }: PromptSlideCustomInterface) => ({
+    x: direction * -exitDistance,
+    opacity: 0,
+    transition: {
+      duration: exitDistance > PROMPT_SLIDE_DISTANCE ? 0.25 : 0.15,
+      ease: "easeIn",
+    },
   }),
 };
 
@@ -33,4 +49,5 @@ const panelReveal: Variants = {
   },
 };
 
-export { fade, panelReveal, promptSlide };
+export { fade, PROMPT_SLIDE_DISTANCE, panelReveal, promptSlide };
+export type { PromptSlideCustomInterface };

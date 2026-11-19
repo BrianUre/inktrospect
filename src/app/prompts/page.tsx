@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import type { ReactElement } from "react";
+import { Suspense, type ReactElement } from "react";
 
 import { SiteHeader } from "@/components/layout/site-header";
+import { UserMenu } from "@/features/account/components/user-menu";
+import { UserMenuSkeleton } from "@/features/account/components/user-menu-skeleton";
 import { getDailyPrompt } from "@/features/prompts/api/get-daily-prompt";
 import { getPromptFilterOptions } from "@/features/prompts/api/get-prompt-filter-options";
 import { getRandomPrompts } from "@/features/prompts/api/get-random-prompts";
@@ -52,6 +54,9 @@ export default async function PromptsPage({
     <>
       <SiteHeader>
         <LanguageSwitcher />
+        <Suspense fallback={<UserMenuSkeleton />}>
+          <UserMenu />
+        </Suspense>
       </SiteHeader>
       <main className="flex flex-1 flex-col">
         <PromptDeck

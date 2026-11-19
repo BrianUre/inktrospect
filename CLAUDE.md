@@ -7,7 +7,8 @@
 Inktrospect is a journaling app. This repository is its Next.js rewrite, starting with the one
 feature worth keeping from the previous app (`../journalink`): **prompts**. A visitor browses
 journaling prompts one at a time, filters them by category or tag, and reads them in English,
-Spanish or French. The prompts page is public, so there is no authentication yet.
+Spanish or French. The prompts page is public; visitors can sign in with Google to get an
+account and edit their profile.
 
 **Read [DOCS.md](DOCS.md) before changing anything.** It indexes the engineering standards,
 skill docs and vendor references this project follows.
@@ -25,7 +26,8 @@ skill docs and vendor references this project follows.
 ## Layout
 
 - `supabase/migrations/`: schema, RLS policies and the SQL query functions
-  (`get_random_prompts`, `get_daily_prompt`, `get_popular_tags`, `get_categories`, `prompt_card`)
+  (`get_random_prompts`, `get_daily_prompt`, `get_popular_tags`, `get_categories`, `prompt_card`),
+  plus `profiles` (one row per auth user, created by the `handle_new_user` trigger)
 - `supabase/seed.sql`: local seed data: the official Journalink prompt set (5 categories, 283 prompts × 3 languages,
   original ids kept, no tags yet)
 - `src/features/prompts/`: the prompts feature
@@ -33,21 +35,32 @@ skill docs and vendor references this project follows.
     client deck to load more
   - `utils/`: pure domain logic (filters, deck paging, parsing)
   - `components/`, `hooks/`, `types/`, `fixtures/` (test data)
+- `src/features/account/`: Google sign-in, the header user menu and the profile page
+  (`api/get-account.ts`, `actions/` for sign-in/out and profile updates)
+- `src/proxy.ts`: refreshes the Supabase session cookie on every request
+- `src/app/auth/callback/route.ts`: exchanges the OAuth code for a session
 - `src/types/database.ts`: generated; regenerate with `npm run db:types`, never edit by hand
 
 ## Decisions
 
 - **Reads go through SQL functions (RPC)**, not table queries: random ordering, per-language
   joins and tag aggregation belong in Postgres. They are `SECURITY INVOKER`, so RLS still applies.
-- **All tables are read-only for `anon`/`authenticated`.** Writes need the service role
-  (Supabase dashboard, seed or future admin tooling).
+- **Content tables are read-only for `anon`/`authenticated`.** Writes need the service role
+  (Supabase dashboard, seed or future admin tooling). The exception is user-owned data:
+  a user may update their own `profiles` row, limited by RLS and a column grant to
+  `display_name`.
+- **Profile reads are a plain table query** under RLS; the RPC rule above is for prompt reads.
+- **Auth**: Supabase Auth with Google OAuth (PKCE, cookie session via `@supabase/ssr`).
+  Identity comes from `supabase.auth.getClaims()`, never `getSession()`. Anything reading the
+  session renders inside `<Suspense>` (Cache Components), and every Server Action checks the
+  session itself.
 - **Filter state is in the URL** (`?lang=&category=&tag=`); changing it re-renders the page on
   the server, and the deck resets via its `key`.
-- `api/` holds read functions; `actions/` is reserved for Server Actions once there are mutations.
+- `api/` holds read functions; `actions/` holds Server Actions (mutations).
 
 ## Roadmap (not built yet)
 
-Supabase Auth → saved prompts (favorite / for later) → replies (journal entries) → user tags
+Saved prompts (favorite / for later) → replies (journal entries) → user tags
 → admin prompt editor → AI translation of new prompts. The old implementation of each lives in
 `../journalink/back/src/models/` for reference.
 

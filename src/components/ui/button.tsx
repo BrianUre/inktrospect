@@ -13,10 +13,13 @@ const buttonVariants = cva(
         outline:
           "border border-slate-200 bg-white/80 text-slate-700 shadow-sm backdrop-blur hover:bg-white",
         ghost: "text-slate-600 hover:bg-slate-900/5 hover:text-slate-900",
+        destructive:
+          "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-300",
       },
       size: {
         sm: "h-8 px-3 text-sm",
         md: "h-10 px-4 text-sm",
+        "icon-sm": "size-8",
         icon: "size-12",
       },
     },

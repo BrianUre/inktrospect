@@ -1,8 +1,9 @@
-import type { InputHTMLAttributes, ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 
 import { cn } from "@/utils/cn";
 
-type InputProps = InputHTMLAttributes<HTMLInputElement>;
+// `ComponentProps` includes `ref`, which React 19 passes as a plain prop.
+type InputProps = ComponentProps<"input">;
 
 function Input({
   className,

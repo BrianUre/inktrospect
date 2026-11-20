@@ -49,5 +49,12 @@ const panelReveal: Variants = {
   },
 };
 
-export { fade, PROMPT_SLIDE_DISTANCE, panelReveal, promptSlide };
+/** A list row arriving, leaving, or moving between lists. */
+const listItem: Variants = {
+  hidden: { opacity: 0, y: -4 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.2, ease: "easeOut" } },
+  exit: { opacity: 0, transition: { duration: 0.15, ease: "easeIn" } },
+};
+
+export { fade, listItem, PROMPT_SLIDE_DISTANCE, panelReveal, promptSlide };
 export type { PromptSlideCustomInterface };

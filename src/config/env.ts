@@ -13,4 +13,17 @@ const publicEnv = publicEnvSchema.parse({
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 });
 
-export { publicEnv };
+/**
+ * Where server code (pages, Server Actions, the proxy) reaches Supabase. Usually
+ * the browser's URL; `SUPABASE_URL` overrides it when the server can't reach
+ * that address, e.g. `npm run dev:lan` gives browsers a LAN IP that WSL can't
+ * route back to itself. Never set in production.
+ */
+const supabaseServerUrl =
+  z
+    .url()
+    .optional()
+    .parse(process.env.SUPABASE_URL || undefined) ??
+  publicEnv.NEXT_PUBLIC_SUPABASE_URL;
+
+export { publicEnv, supabaseServerUrl };

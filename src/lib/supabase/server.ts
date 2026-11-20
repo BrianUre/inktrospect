@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 
-import { publicEnv } from "@/config/env";
+import { publicEnv, supabaseServerUrl } from "@/config/env";
 import type { Database } from "@/types/database";
 
 async function createClient(): Promise<SupabaseClient<Database>> {
@@ -15,7 +15,7 @@ async function createClient(): Promise<SupabaseClient<Database>> {
   const cookieStore = await cookies();
 
   return createServerClient<Database>(
-    publicEnv.NEXT_PUBLIC_SUPABASE_URL,
+    supabaseServerUrl,
     publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
       cookies: {

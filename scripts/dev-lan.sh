@@ -31,5 +31,7 @@ fi
 
 echo "Open http://$lan_ip:$NEXT_PORT on your other device (Google sign-in only works on 127.0.0.1)."
 export NEXT_PUBLIC_SUPABASE_URL="http://$lan_ip:$SUPABASE_PORT"
+# The server stays on loopback: WSL behind NAT can't reach Windows' LAN address.
+export SUPABASE_URL="http://127.0.0.1:$SUPABASE_PORT"
 export DEV_ORIGINS="$lan_ip${DEV_ORIGINS:+,$DEV_ORIGINS}"
 exec npx --no-install next dev --hostname 0.0.0.0 --port "$NEXT_PORT"

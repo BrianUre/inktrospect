@@ -8,7 +8,8 @@ Inktrospect is a journaling app. This repository is its Next.js rewrite, startin
 feature worth keeping from the previous app (`../journalink`): **prompts**. A visitor browses
 journaling prompts one at a time, filters them by category or tag, and reads them in English,
 Spanish or French. The prompts page is public; visitors can sign in with Google to get an
-account and edit their profile.
+account and edit their profile. Signed-in users also get **Inspo**: a private backlog of ideas
+to journal about, captured during the week and ticked off once written about.
 
 **Read [DOCS.md](DOCS.md) before changing anything.** It indexes the engineering standards,
 skill docs and vendor references this project follows.
@@ -27,7 +28,8 @@ skill docs and vendor references this project follows.
 
 - `supabase/migrations/`: schema, RLS policies and the SQL query functions
   (`get_random_prompts`, `get_daily_prompt`, `get_popular_tags`, `get_categories`, `prompt_card`),
-  plus `profiles` (one row per auth user, created by the `handle_new_user` trigger)
+  plus `profiles` (one row per auth user, created by the `handle_new_user` trigger) and
+  `inspo_ideas` (per-user ideas, insert rate limit in `enforce_inspo_idea_limits`)
 - `supabase/seed.sql`: local seed data: the official Journalink prompt set (5 categories, 283 prompts × 3 languages,
   original ids kept, no tags yet)
 - `src/features/prompts/`: the prompts feature
@@ -37,6 +39,8 @@ skill docs and vendor references this project follows.
   - `components/`, `hooks/`, `types/`, `fixtures/` (test data)
 - `src/features/account/`: Google sign-in, the header user menu and the profile page
   (`api/get-account.ts`, `actions/` for sign-in/out and profile updates)
+- `src/features/inspo/`: the Inspo backlog at `/inspo` (`api/` reads, `actions/` for
+  create/update/complete/reopen/delete); visitors see a preview with a sign-in link
 - `src/proxy.ts`: refreshes the Supabase session cookie on every request
 - `src/app/auth/callback/route.ts`: exchanges the OAuth code for a session
 - `src/types/database.ts`: generated; regenerate with `npm run db:types`, never edit by hand
@@ -48,8 +52,11 @@ skill docs and vendor references this project follows.
 - **Content tables are read-only for `anon`/`authenticated`.** Writes need the service role
   (Supabase dashboard, seed or future admin tooling). The exception is user-owned data:
   a user may update their own `profiles` row, limited by RLS and a column grant to
-  `display_name`.
-- **Profile reads are a plain table query** under RLS; the RPC rule above is for prompt reads.
+  `display_name`, and fully manage their own `inspo_ideas` (RLS per user; `user_id` is never
+  writable, it defaults to `auth.uid()`). Inserts are rate-limited in the database
+  (20/minute, 1000 per user), raised as SQLSTATE `IN429`/`IN413`.
+- **Profile and Inspo reads are plain table queries** under RLS; the RPC rule above is for
+  prompt reads. Inspo ideas borrow the prompt categories (`category_id`, English names).
 - **Auth**: Supabase Auth with Google OAuth (PKCE, cookie session via `@supabase/ssr`).
   Identity comes from `supabase.auth.getClaims()`, never `getSession()`. Anything reading the
   session renders inside `<Suspense>` (Cache Components), and every Server Action checks the

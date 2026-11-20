@@ -78,5 +78,6 @@ npm run db:start   # start local Supabase (prints keys)
 npm run db:reset   # re-apply migrations + seed
 npm run db:types   # regenerate src/types/database.ts
 npm run dev        # http://localhost:3000
+npm run dev:lan    # same, reachable from other LAN devices (ports 3000 + 57321; prints portproxy steps under WSL NAT)
 npm run check      # format:check → lint → typecheck → build → test
 ```

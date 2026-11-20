@@ -77,6 +77,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"inspo_ideas": {
+                  Row: {
+                    "category_id": number | null,"completed_at": string | null,"created_at": string,"description": string | null,"id": number,"title": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id"?: number | null,"completed_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: never,"title": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "category_id"?: number | null,"completed_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: never,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fk_inspo_ideas_categories"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"display_name": string | null,"id": string,"updated_at": string

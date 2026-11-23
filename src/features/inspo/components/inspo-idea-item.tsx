@@ -1,6 +1,14 @@
 "use client";
 
-import { Circle, CircleCheck, Ellipsis, Pencil, Trash2 } from "lucide-react";
+import {
+  Circle,
+  CircleCheck,
+  Ellipsis,
+  Pencil,
+  PenLine,
+  Trash2,
+} from "lucide-react";
+import Link from "next/link";
 import { useState, type ReactElement } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -122,8 +130,17 @@ function InspoIdeaItem({
         <DropdownMenuContent
           align="end"
           sideOffset={4}
-          className="w-40 rounded-2xl border border-slate-200 p-1.5 shadow-xl ring-0"
+          className="w-48 rounded-2xl border border-slate-200 p-1.5 shadow-xl ring-0"
         >
+          <DropdownMenuItem asChild className={MENU_ITEM_CLASS_NAME}>
+            <Link
+              href={`/journal/new?inspo=${idea.id}`}
+              data-testid="inspo-idea-write"
+            >
+              <PenLine aria-hidden />
+              Write about this
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem
             className={MENU_ITEM_CLASS_NAME}
             onSelect={() => setIsEditing(true)}

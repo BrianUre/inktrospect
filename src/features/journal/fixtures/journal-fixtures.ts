@@ -1,0 +1,196 @@
+import type {
+  Argon2ParamsInterface,
+  JournalDocument,
+  JournalEntrySource,
+  NewJournalKeySlotInterface,
+} from "../types/journal";
+
+const userId = "7f9c2b8e-3a41-4d6b-9e0f-1c2d3e4f5a6b";
+const otherUserId = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+const entryId = "5d6e7f80-91a2-4b3c-8d4e-5f6a7b8c9d0e";
+const otherEntryId = "1e2f3a4b-5c6d-4e7f-8a9b-0c1d2e3f4a5b";
+
+const passphrase = "the quiet lighthouse keeps counting waves";
+const wrongPassphrase = "the loud lighthouse keeps counting waves";
+
+/** Argon2id at its minimum cost, so tests don't spend a second per derivation. */
+const fastArgon2Params: Argon2ParamsInterface = {
+  memorySize: 1024,
+  iterations: 1,
+  parallelism: 1,
+};
+
+/** 20 bytes and the Crockford base32 groups they format to. */
+const recoveryKeyBytes = Uint8Array.from([
+  0, 68, 50, 20, 199, 66, 84, 182, 53, 207, 132, 101, 58, 86, 215, 198, 117,
+  190, 119, 223,
+]);
+const formattedRecoveryKey = "0123-4567-89AB-CDEF-GHJK-MNPQ-RSTV-WXYZ";
+/** The same key as a user might type it: lower case, spaces, and look-alike letters. */
+const sloppyRecoveryKey = " o123 4567 89ab cdef ghjk mnpq rstv wxyz ";
+const tooShortRecoveryKey = "0123-4567-89AB";
+const invalidCharacterRecoveryKey = "0123-4567-89AB-CDEF-GHJK-MNPQ-RSTV-WXYU";
+
+const promptSource: JournalEntrySource = {
+  type: "prompt",
+  promptId: 42,
+  text: "What would you do if you knew you couldn't fail?",
+  language: "en",
+};
+
+const inspoSource: JournalEntrySource = {
+  type: "inspo",
+  ideaId: 7,
+  text: "What Mom said on Sunday",
+};
+
+const documentFirstParagraph = "Today I finally said no.";
+const documentSecondParagraph = "It felt strange, then good.";
+const documentListItem = "Call Ana";
+
+/** A Tiptap document with a heading, two paragraphs, a hard break and a list. */
+const sampleDocument: JournalDocument = {
+  type: "doc",
+  content: [
+    {
+      type: "heading",
+      attrs: { level: 2 },
+      content: [{ type: "text", text: "Sunday" }],
+    },
+    {
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Today I finally ", marks: [{ type: "bold" }] },
+        { type: "text", text: "said no." },
+        { type: "hardBreak" },
+        { type: "text", text: documentSecondParagraph },
+      ],
+    },
+    {
+      type: "bulletList",
+      content: [
+        {
+          type: "listItem",
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: documentListItem }],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+/** `sampleDocument` as plain text, one line per block. */
+const sampleDocumentText = `Sunday\n${documentFirstParagraph}\n${documentSecondParagraph}\n${documentListItem}`;
+const sampleDocumentWordCount = 13;
+
+const emptyDocument: JournalDocument = {
+  type: "doc",
+  content: [{ type: "paragraph" }],
+};
+
+/** Longer than an excerpt, made of short words so the cut lands on a word boundary. */
+const longText = "word ".repeat(100).trim();
+
+const validIv = "AAECAwQFBgcICQoL";
+const validCiphertext = "c2VhbGVkLWNpcGhlcnRleHQtd2l0aC10YWc=";
+const validWrappedKey = "A".repeat(64);
+const validSalt = "AAECAwQFBgcICQoLDA0ODw==";
+const validCredentialId = "Y3JlZGVudGlhbC1pZC0xMjM0NQ";
+
+const entryInput = {
+  id: entryId,
+  previewCiphertext: validCiphertext,
+  previewIv: validIv,
+  bodyCiphertext: validCiphertext,
+  bodyIv: validIv,
+};
+
+const recoverySlotInput: NewJournalKeySlotInterface = {
+  kind: "recovery",
+  wrappedKey: validWrappedKey,
+  iv: validIv,
+  salt: validSalt,
+  kdfParams: null,
+  credentialId: null,
+  label: null,
+};
+
+const passkeySlotInput: NewJournalKeySlotInterface = {
+  kind: "passkey",
+  wrappedKey: validWrappedKey,
+  iv: validIv,
+  salt: validSalt,
+  kdfParams: null,
+  credentialId: validCredentialId,
+  label: "iPhone",
+};
+
+const passphraseSlotInput: NewJournalKeySlotInterface = {
+  kind: "passphrase",
+  wrappedKey: validWrappedKey,
+  iv: validIv,
+  salt: validSalt,
+  kdfParams: { memorySize: 65536, iterations: 3, parallelism: 1 },
+  credentialId: null,
+  label: null,
+};
+
+const notBase64 = "not base64!";
+
+const errorCodes = {
+  decryptionFailed: "DECRYPTION_FAILED",
+  invalidRecoveryKey: "INVALID_RECOVERY_KEY",
+  invalidPayload: "INVALID_ENTRY_PAYLOAD",
+  invalidInput: "INVALID_JOURNAL_INPUT",
+  rateLimited: "JOURNAL_RATE_LIMITED",
+  limitReached: "JOURNAL_LIMIT_REACHED",
+  notFound: "JOURNAL_NOT_FOUND",
+  saveFailed: "JOURNAL_SAVE_FAILED",
+} as const;
+
+const databaseErrors = {
+  rateLimited: {
+    code: "IN429",
+    message: "Too many entries added in the last minute",
+  },
+  limitReached: { code: "IN413", message: "The journal is full" },
+  noRow: {
+    code: "PGRST116",
+    message: "JSON object requested, multiple (or no) rows returned",
+  },
+  other: { code: "23514", message: "new row violates check constraint" },
+};
+
+export {
+  databaseErrors,
+  documentFirstParagraph,
+  emptyDocument,
+  entryId,
+  entryInput,
+  errorCodes,
+  fastArgon2Params,
+  formattedRecoveryKey,
+  inspoSource,
+  invalidCharacterRecoveryKey,
+  longText,
+  notBase64,
+  otherEntryId,
+  otherUserId,
+  passkeySlotInput,
+  passphrase,
+  passphraseSlotInput,
+  promptSource,
+  recoveryKeyBytes,
+  recoverySlotInput,
+  sampleDocument,
+  sampleDocumentText,
+  sampleDocumentWordCount,
+  sloppyRecoveryKey,
+  tooShortRecoveryKey,
+  userId,
+  wrongPassphrase,
+};

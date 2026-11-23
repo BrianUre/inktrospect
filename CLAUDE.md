@@ -56,9 +56,10 @@ skill docs and vendor references this project follows.
     root layout so it survives client navigation; `journal-gate.tsx` shows setup / unlock /
     the content
   - Tiptap (`@tiptap/react`, StarterKit) is the editor
-- `src/app/journal/new/new-entry-loader.tsx`: where prompts and Inspo meet the journal. It
-  resolves `?prompt=&lang=` or `?inspo=` and hands the journal the text to copy plus a bound
-  `completeInspoIdea` action
+- Prompts and Inspo open `/journal/new#prompt=&lang=&text=` / `#inspo=&text=`. The URL
+  **fragment** carries the source because it never reaches the server; the journal reads it
+  in the browser. `src/app/journal/new/page.tsx` wires in `completeInspoIdea` so the journal
+  can offer "mark the idea as done" without importing Inspo
 - `src/proxy.ts`: refreshes the Supabase session cookie on every request
 - `src/app/auth/callback/route.ts`: exchanges the OAuth code for a session
 - `src/types/database.ts`: generated; regenerate with `npm run db:types`, never edit by hand
@@ -89,9 +90,12 @@ skill docs and vendor references this project follows.
   3 passes, ≥ 12 characters) and any number of passkeys (WebAuthn PRF output, HKDF; up to 10).
   Each entry is two ciphertexts, a preview for the list and the body (Tiptap JSON), both bound
   through AES-GCM associated data to `user:entry:part`; the entry id is a browser-made UUID for
-  that reason. The prompt or Inspo text an entry answers is copied *inside* the ciphertext, so
-  the database only learns timestamps and sizes. Changing unlock methods re-asks for an
-  existing one, because the session key is non-extractable. Losing every method means the
+  that reason. The prompt or Inspo text an entry answers arrives in the URL fragment and is
+  copied _inside_ the ciphertext, so the server only learns timestamps and sizes. Changing unlock methods re-asks for an
+  existing one, because the session key is non-extractable. The unlocked key is tied to its
+  journal by the recovery slot's id (the "vault id": kept when the recovery key is replaced,
+  new after a reset); key changes send it and the server refuses a stale one (`IN409` /
+  `JOURNAL_CHANGED`). Sign-out ends with a full page load so no key survives in memory. Losing every method means the
   entries are gone; `reset_journal()` lets the user start over. Passkeys need a secure context:
   over `npm run dev:lan` (plain http on a LAN IP) only the passphrase and recovery key work.
 

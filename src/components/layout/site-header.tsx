@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactElement, ReactNode } from "react";
+import { Suspense, type ReactElement, type ReactNode } from "react";
 
 import { MobileMenu } from "./mobile-menu";
-import { SiteNav } from "./site-nav";
+import { SiteNav, SiteNavLinks } from "./site-nav";
 
 interface SiteHeaderProps {
   /** Inline controls, shown from `sm` up. */
@@ -36,7 +36,9 @@ function SiteHeader({ children, menu }: SiteHeaderProps): ReactElement {
             className="h-9 w-auto"
           />
         </Link>
-        <SiteNav />
+        <Suspense fallback={<SiteNavLinks pathname={null} />}>
+          <SiteNav />
+        </Suspense>
       </div>
       <div className="col-start-3 flex min-h-9 items-center justify-end">
         <div className="hidden items-center gap-3 sm:flex">{children}</div>

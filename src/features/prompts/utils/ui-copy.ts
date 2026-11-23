@@ -15,6 +15,7 @@ interface UiCopyInterface {
   loadFailed: string;
   language: string;
   swipeHint: string;
+  writeAboutThis: string;
 }
 
 const UI_COPY: Record<Language, UiCopyInterface> = {
@@ -33,6 +34,7 @@ const UI_COPY: Record<Language, UiCopyInterface> = {
     loadFailed: "We couldn't load more prompts. Please try again.",
     language: "Language",
     swipeHint: "Swipe or use the arrow keys",
+    writeAboutThis: "Write about this",
   },
   es: {
     promptOfTheDay: "Pregunta del día",
@@ -49,6 +51,7 @@ const UI_COPY: Record<Language, UiCopyInterface> = {
     loadFailed: "No pudimos cargar más preguntas. Inténtalo de nuevo.",
     language: "Idioma",
     swipeHint: "Desliza o usa las flechas",
+    writeAboutThis: "Escribir sobre esto",
   },
   fr: {
     promptOfTheDay: "Question du jour",
@@ -65,6 +68,7 @@ const UI_COPY: Record<Language, UiCopyInterface> = {
     loadFailed: "Impossible de charger plus de questions. Réessaie.",
     language: "Langue",
     swipeHint: "Glisse ou utilise les flèches",
+    writeAboutThis: "Écrire à ce sujet",
   },
 };
 

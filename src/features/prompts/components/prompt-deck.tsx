@@ -6,7 +6,8 @@ import {
   type PanInfo,
   useReducedMotion,
 } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, PenLine } from "lucide-react";
+import Link from "next/link";
 import {
   type ReactElement,
   useCallback,
@@ -16,7 +17,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   fade,
   PROMPT_SLIDE_DISTANCE,
@@ -24,6 +25,7 @@ import {
   type PromptSlideCustomInterface,
 } from "@/lib/animations/variants";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/utils/cn";
 
 import type { PromptFilterOptionsInterface } from "../api/get-prompt-filter-options";
 import { getRandomPrompts } from "../api/get-random-prompts";
@@ -259,7 +261,7 @@ function PromptDeck({
             </section>
 
             <nav
-              className="flex items-center gap-6"
+              className="flex items-center gap-4"
               aria-label={copy.swipeHint}
             >
               <Button
@@ -273,9 +275,21 @@ function PromptDeck({
               >
                 <ChevronLeft className="size-6" aria-hidden />
               </Button>
-              <span className="hidden text-sm text-slate-400 sm:inline">
-                {copy.swipeHint}
-              </span>
+              {/* Answering is the main action, so it sits between the arrows, in thumb reach. */}
+              <Link
+                href={`/journal/new?${new URLSearchParams({
+                  prompt: String(currentPrompt.id),
+                  lang: filters.language,
+                }).toString()}`}
+                className={cn(
+                  buttonVariants({ variant: "primary" }),
+                  "h-12 px-6 text-base",
+                )}
+                data-testid="prompt-write"
+              >
+                <PenLine className="size-4" aria-hidden />
+                {copy.writeAboutThis}
+              </Link>
               <Button
                 variant="outline"
                 size="icon"

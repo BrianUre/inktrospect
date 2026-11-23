@@ -44,6 +44,8 @@ type SheetView = "list" | "passphrase" | "recovery";
 
 interface JournalSecuritySheetProps {
   userId: string;
+  /** The current journal's recovery slot id; the server refuses changes to a journal since reset. */
+  vaultId: string;
   email: string | null;
   slots: JournalKeySlotInterface[];
 }
@@ -70,6 +72,7 @@ function getSlotName(slot: JournalKeySlotInterface): string {
  */
 function JournalSecuritySheet({
   userId,
+  vaultId,
   email,
   slots,
 }: JournalSecuritySheetProps): ReactElement {
@@ -113,19 +116,35 @@ function JournalSecuritySheet({
     setIsVerified(true);
   }
 
-  function finish(
-    result: JournalActionResult<null>,
+  /** Runs a key change and reports it. Returns whether it's known to have been saved. */
+  async function runChange(
+    request: () => Promise<JournalActionResult<null>>,
     successMessage: string,
-  ): void {
+  ): Promise<boolean> {
+    let result: JournalActionResult<null>;
+
+    try {
+      result = await request();
+    } catch {
+      result = {
+        ok: false,
+        error: {
+          code: "NETWORK",
+          message: "We couldn't reach the server. Please try again.",
+        },
+      };
+    }
+
     setIsWorking(false);
 
     if (!result.ok) {
       toast.error(result.error.message);
-      return;
+      return false;
     }
 
     setView("list");
     toast.success(successMessage);
+    return true;
   }
 
   async function handleAddPasskey(): Promise<void> {
@@ -156,7 +175,7 @@ function JournalSecuritySheet({
       secret: secret.value,
       label: describeDevice(navigator.userAgent),
     });
-    finish(await addJournalKey(slot), "Passkey added");
+    await runChange(() => addJournalKey(slot, vaultId), "Passkey added");
   }
 
   async function handlePassphrase(passphrase: string): Promise<void> {
@@ -172,12 +191,11 @@ function JournalSecuritySheet({
       userId,
       passphrase,
     });
-    const result =
-      passphraseSlot === null
-        ? await addJournalKey(slot)
-        : await replaceJournalKey(slot);
-    finish(
-      result,
+    await runChange(
+      () =>
+        passphraseSlot === null
+          ? addJournalKey(slot, vaultId)
+          : replaceJournalKey(slot, vaultId),
       passphraseSlot === null ? "Passphrase added" : "Passphrase changed",
     );
   }
@@ -204,19 +222,23 @@ function JournalSecuritySheet({
       userId,
       recoveryKeyBytes,
     });
-    recoveryKeyBytes.fill(0);
-    recoveryKeyBytesRef.current = null;
-    setRecoveryKey(null);
-    finish(
-      await replaceJournalKey(slot),
+    const isSaved = await runChange(
+      () => replaceJournalKey(slot, vaultId),
       "New recovery key saved. The old one no longer works.",
     );
+
+    // On failure the new key stays on screen: the user may have written it down already.
+    if (isSaved) {
+      recoveryKeyBytes.fill(0);
+      recoveryKeyBytesRef.current = null;
+      setRecoveryKey(null);
+    }
   }
 
   async function handleRemove(slot: JournalKeySlotInterface): Promise<void> {
     setIsWorking(true);
-    finish(
-      await deleteJournalKey(slot.id),
+    await runChange(
+      () => deleteJournalKey(slot.id),
       slot.kind === "passkey" ? "Passkey removed" : "Passphrase removed",
     );
   }

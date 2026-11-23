@@ -92,6 +92,15 @@ class JournalAlreadySetUpError {
   }
 }
 
+/** The journal was reset (or set up again) elsewhere since this page loaded. */
+class JournalChangedError {
+  readonly code = "JOURNAL_CHANGED" as const;
+
+  get userMessage(): string {
+    return "Your journal changed on another device. Refresh the page and try again.";
+  }
+}
+
 class JournalNotFoundError {
   readonly code = "JOURNAL_NOT_FOUND" as const;
 
@@ -129,6 +138,7 @@ class JournalSaveError {
 /** What a failed database write turns into. */
 type JournalWriteFailure =
   | JournalAlreadySetUpError
+  | JournalChangedError
   | JournalNotFoundError
   | JournalRateLimitError
   | JournalLimitReachedError
@@ -144,6 +154,7 @@ export {
   InvalidJournalInputError,
   InvalidRecoveryKeyError,
   JournalAlreadySetUpError,
+  JournalChangedError,
   JournalFetchError,
   JournalLimitReachedError,
   JournalNotFoundError,

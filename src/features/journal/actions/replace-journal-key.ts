@@ -6,16 +6,27 @@ import { createClient } from "@/lib/supabase/server";
 import { ok } from "@/types/result";
 
 import { getJournalOwner } from "../api/get-journal-owner";
-import { NotSignedInError } from "../types/errors";
+import { isCurrentJournal } from "../api/is-current-journal";
+import { JournalChangedError, NotSignedInError } from "../types/errors";
 import type { JournalActionResult } from "../types/journal";
 import { toJournalActionFailure } from "../utils/journal-action-failure";
-import { parseReplacedJournalKeyInput } from "../utils/journal-input";
+import {
+  parseJournalId,
+  parseReplacedJournalKeyInput,
+} from "../utils/journal-input";
 import { toJournalWriteFailure } from "../utils/journal-write-failure";
 
 /** Swaps in a new passphrase or a new recovery key. The old one stops working at once. */
 async function replaceJournalKey(
   rawSlot: unknown,
+  rawVaultId: unknown,
 ): Promise<JournalActionResult<null>> {
+  const vaultId = parseJournalId(rawVaultId);
+
+  if (!vaultId.ok) {
+    return toJournalActionFailure(vaultId.error);
+  }
+
   const slot = parseReplacedJournalKeyInput(rawSlot);
 
   if (!slot.ok) {
@@ -27,6 +38,10 @@ async function replaceJournalKey(
 
   if (owner === null) {
     return toJournalActionFailure(new NotSignedInError());
+  }
+
+  if (!(await isCurrentJournal(supabase, vaultId.value))) {
+    return toJournalActionFailure(new JournalChangedError());
   }
 
   // A user has at most one slot of each of these kinds; RLS limits it to theirs,

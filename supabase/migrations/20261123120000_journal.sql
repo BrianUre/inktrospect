@@ -8,7 +8,10 @@
 --                    wrapped (AES-GCM) with a key derived from that method.
 --   journal_entries  the entries, as two ciphertexts: a small preview for the
 --                    list and the full body for the editor. The prompt or Inspo
---                    idea an entry answers is inside the ciphertext too.
+--                    idea an entry answers is inside the ciphertext too, and the
+--                    app hands it to the editor in the URL fragment, which never
+--                    reaches the server. What the database does learn: when
+--                    entries are written and roughly how long they are.
 --
 -- Binary values are stored as base64 text. Nothing here can decrypt anything;
 -- the checks only keep the shapes honest.
@@ -106,7 +109,9 @@ create policy "Users can update their own journal keys" on public.journal_keys
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
--- The recovery key is the last way back in, so it can be replaced but never removed.
+-- The recovery key is the last way back in, so it can't be deleted on its own,
+-- leaving a journal nobody could recover. (The account holder can still replace
+-- it, or erase the whole journal with reset_journal: it's their data to destroy.)
 create policy "Users can remove their own passphrase and passkeys" on public.journal_keys
   for delete to authenticated
   using ((select auth.uid()) = user_id and kind <> 'recovery');
@@ -152,14 +157,27 @@ create trigger journal_entries_set_updated_at
   before update on public.journal_entries
   for each row execute function public.set_updated_at();
 
--- A handful of passkeys is plenty; the cap keeps a runaway client in check.
--- Runs as the caller, so the count only ever sees the caller's own rows.
+-- Every journal starts with its recovery key: a passphrase or passkey is only
+-- accepted next to one (the journal's first insert lists the recovery slot
+-- first, and rows earlier in the same statement are visible here). IN409 means
+-- the journal was reset since the page loaded. A handful of passkeys is plenty;
+-- the cap keeps a runaway client in check. Runs as the caller, so the queries
+-- only ever see the caller's own rows.
 create function public.enforce_journal_key_limits()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
+  if new.kind <> 'recovery' and not exists (
+    select 1
+    from public.journal_keys
+    where user_id = new.user_id and kind = 'recovery'
+  ) then
+    raise exception 'The journal has no recovery key'
+      using errcode = 'IN409';
+  end if;
+
   if new.kind = 'passkey' and (
     select count(*)
     from public.journal_keys

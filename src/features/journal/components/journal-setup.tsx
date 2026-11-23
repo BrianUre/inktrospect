@@ -36,7 +36,7 @@ interface JournalSetupProps {
  */
 function JournalSetup({ userId, email }: JournalSetupProps): ReactElement {
   const isPasskeySupported = usePasskeySupport();
-  const { unlock } = useJournalKey(userId);
+  const { unlock } = useJournalKey({ userId, vaultId: null });
   const [step, setStep] = useState<SetupStep>("choose");
   const [isWorking, setIsWorking] = useState(false);
   const [isRecoveryConfirmed, setIsRecoveryConfirmed] = useState(false);
@@ -110,7 +110,15 @@ function JournalSetup({ userId, email }: JournalSetupProps): ReactElement {
       userId,
       recoveryKeyBytes,
     });
-    const result = await createJournalVault([recoverySlot, everydaySlot]);
+    let result: Awaited<ReturnType<typeof createJournalVault>>;
+
+    try {
+      result = await createJournalVault([recoverySlot, everydaySlot]);
+    } catch {
+      setIsWorking(false);
+      toast.error("We couldn't reach the server. Please try again.");
+      return;
+    }
 
     if (!result.ok) {
       setIsWorking(false);
@@ -120,7 +128,11 @@ function JournalSetup({ userId, email }: JournalSetupProps): ReactElement {
 
     recoveryKeyBytes.fill(0);
     // `unlock` takes ownership of the journal key bytes and wipes them.
-    await unlock({ userId, keyBytes: journalKeyBytes });
+    await unlock({
+      userId,
+      vaultId: result.value.vaultId,
+      keyBytes: journalKeyBytes,
+    });
     journalKeyRef.current = null;
     toast.success("Your journal is ready");
   }

@@ -27,8 +27,8 @@ function JournalHome({
   slots,
   entries,
 }: JournalHomeProps): ReactElement {
-  const { userId } = useUnlockedJournal();
-  const { lock } = useJournalKey(userId);
+  const { userId, vaultId } = useUnlockedJournal();
+  const { lock } = useJournalKey({ userId, vaultId });
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,7 +42,12 @@ function JournalHome({
           New entry
         </Link>
         <div className="ml-auto flex items-center gap-1">
-          <JournalSecuritySheet userId={userId} email={email} slots={slots} />
+          <JournalSecuritySheet
+            userId={userId}
+            vaultId={vaultId}
+            email={email}
+            slots={slots}
+          />
           <Button
             variant="ghost"
             size="sm"

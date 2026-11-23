@@ -24,17 +24,22 @@ function JournalGate({
   slots,
   children,
 }: JournalGateProps): ReactElement {
-  const { key, unlock } = useJournalKey(userId);
+  const vaultId = slots.find((slot) => slot.kind === "recovery")?.id ?? null;
+  const { key, unlock } = useJournalKey({ userId, vaultId });
   const unlocked = useMemo(
-    () => (key === null ? null : { userId, key }),
-    [userId, key],
+    () => (key === null || vaultId === null ? null : { userId, vaultId, key }),
+    [userId, vaultId, key],
   );
 
   async function handleUnlocked(
     keyBytes: Uint8Array<ArrayBuffer>,
     method: UnlockMethod,
   ): Promise<void> {
-    await unlock({ userId, keyBytes });
+    if (vaultId === null) {
+      return;
+    }
+
+    await unlock({ userId, vaultId, keyBytes });
 
     if (method === "recovery") {
       toast("Unlocked with your recovery key", {
@@ -44,7 +49,8 @@ function JournalGate({
     }
   }
 
-  if (slots.length === 0) {
+  // No recovery slot means no journal yet: every journal is created with one.
+  if (vaultId === null) {
     return <JournalSetup userId={userId} email={email} />;
   }
 

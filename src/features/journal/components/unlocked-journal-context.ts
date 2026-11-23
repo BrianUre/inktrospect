@@ -4,6 +4,8 @@ import { createContext } from "react";
 
 interface UnlockedJournalInterface {
   userId: string;
+  /** The current journal's recovery slot id. */
+  vaultId: string;
   key: CryptoKey;
 }
 

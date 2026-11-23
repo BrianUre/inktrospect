@@ -13,15 +13,24 @@ import { importAesKey } from "../crypto/aes-gcm";
 
 interface UnlockedJournalInterface {
   userId: string;
+  /**
+   * The journal this key opens, named by its recovery slot's id: stable when
+   * the recovery key is replaced, new when the journal is reset. A key from a
+   * journal that was reset elsewhere never matches the new one.
+   */
+  vaultId: string;
   key: CryptoKey;
+}
+
+interface UnlockOptions {
+  userId: string;
+  vaultId: string;
+  keyBytes: Uint8Array<ArrayBuffer>;
 }
 
 interface JournalKeyContextInterface {
   unlocked: UnlockedJournalInterface | null;
-  unlock: (options: {
-    userId: string;
-    keyBytes: Uint8Array<ArrayBuffer>;
-  }) => Promise<void>;
+  unlock: (options: UnlockOptions) => Promise<void>;
   lock: () => void;
 }
 
@@ -47,17 +56,11 @@ function JournalKeyProvider({
   );
 
   const unlock = useCallback(
-    async ({
-      userId,
-      keyBytes,
-    }: {
-      userId: string;
-      keyBytes: Uint8Array<ArrayBuffer>;
-    }) => {
+    async ({ userId, vaultId, keyBytes }: UnlockOptions) => {
       const key = await importAesKey(keyBytes);
       // The raw bytes have done their job; don't leave them in memory.
       keyBytes.fill(0);
-      setUnlocked({ userId, key });
+      setUnlocked({ userId, vaultId, key });
     },
     [],
   );

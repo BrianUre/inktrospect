@@ -14,15 +14,32 @@ interface UseJournalKeyInterface {
   lock: JournalKeyContextInterface["lock"];
 }
 
-/** The journal key for `userId`. A key unlocked by someone who has since signed out never matches. */
-function useJournalKey(userId: string): UseJournalKeyInterface {
+interface UseJournalKeyOptions {
+  userId: string;
+  /** The current journal's recovery slot id; see `JournalKeyProvider`. */
+  vaultId: string | null;
+}
+
+/**
+ * The journal key for this user and journal. A key unlocked by someone who
+ * has since signed out, or for a journal since reset, never matches.
+ */
+function useJournalKey({
+  userId,
+  vaultId,
+}: UseJournalKeyOptions): UseJournalKeyInterface {
   const context = use(JournalKeyContext);
 
   if (context === null) {
     throw new Error("useJournalKey must be used inside a JournalKeyProvider.");
   }
 
-  const key = context.unlocked?.userId === userId ? context.unlocked.key : null;
+  const unlocked = context.unlocked;
+  const isMatch =
+    unlocked !== null &&
+    unlocked.userId === userId &&
+    unlocked.vaultId === vaultId;
+  const key = isMatch ? unlocked.key : null;
 
   return { key, unlock: context.unlock, lock: context.lock };
 }

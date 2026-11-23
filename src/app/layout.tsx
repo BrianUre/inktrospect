@@ -4,6 +4,8 @@ import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactElement } from "react";
 import { Toaster } from "sonner";
 
+import { JournalKeyProvider } from "@/features/journal/components/journal-key-provider";
+
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,7 +33,9 @@ export default function RootLayout({
       className={`${geistSans.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
-        <NuqsAdapter>{children}</NuqsAdapter>
+        <NuqsAdapter>
+          <JournalKeyProvider>{children}</JournalKeyProvider>
+        </NuqsAdapter>
         <Toaster position="bottom-center" />
       </body>
     </html>

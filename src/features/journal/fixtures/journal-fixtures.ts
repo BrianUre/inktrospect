@@ -141,6 +141,39 @@ const passphraseSlotInput: NewJournalKeySlotInterface = {
 
 const notBase64 = "not base64!";
 
+const shortPassphrase = "too short";
+
+const userAgents = {
+  iPhone:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+  unknown: "SomeBot/1.0",
+};
+const iPhonePasskeyLabel = "iPhone passkey";
+const fallbackPasskeyLabel = "Passkey";
+
+const promptSearchParams = { prompt: "42", lang: "es" };
+const promptSearchParamsResult = {
+  promptId: 42,
+  language: "es",
+  inspoIdeaId: null,
+};
+const inspoSearchParams = { inspo: "7" };
+const inspoSearchParamsResult = {
+  promptId: null,
+  language: "en",
+  inspoIdeaId: 7,
+};
+const malformedSearchParams = {
+  prompt: "42abc",
+  lang: "de",
+  inspo: ["0", "3"],
+};
+const emptySearchParamsResult = {
+  promptId: null,
+  language: "en",
+  inspoIdeaId: null,
+};
+
 const errorCodes = {
   decryptionFailed: "DECRYPTION_FAILED",
   invalidRecoveryKey: "INVALID_RECOVERY_KEY",
@@ -167,6 +200,16 @@ const databaseErrors = {
 
 export {
   databaseErrors,
+  emptySearchParamsResult,
+  fallbackPasskeyLabel,
+  inspoSearchParams,
+  inspoSearchParamsResult,
+  iPhonePasskeyLabel,
+  malformedSearchParams,
+  promptSearchParams,
+  promptSearchParamsResult,
+  shortPassphrase,
+  userAgents,
   documentFirstParagraph,
   emptyDocument,
   entryId,

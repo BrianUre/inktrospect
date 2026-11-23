@@ -151,28 +151,25 @@ const userAgents = {
 const iPhonePasskeyLabel = "iPhone passkey";
 const fallbackPasskeyLabel = "Passkey";
 
-const promptSearchParams = { prompt: "42", lang: "es" };
-const promptSearchParamsResult = {
+const promptFragment = `#${new URLSearchParams({
+  prompt: "42",
+  lang: "es",
+  text: "¿Qué harías si supieras que no puedes fallar?",
+}).toString()}`;
+const promptFragmentSource = {
+  type: "prompt",
   promptId: 42,
+  text: "¿Qué harías si supieras que no puedes fallar?",
   language: "es",
-  inspoIdeaId: null,
 };
-const inspoSearchParams = { inspo: "7" };
-const inspoSearchParamsResult = {
-  promptId: null,
-  language: "en",
-  inspoIdeaId: 7,
+const inspoFragment = `#${new URLSearchParams({ inspo: "7", text: "What Mom said on Sunday" }).toString()}`;
+const inspoFragmentSource = {
+  type: "inspo",
+  ideaId: 7,
+  text: "What Mom said on Sunday",
 };
-const malformedSearchParams = {
-  prompt: "42abc",
-  lang: "de",
-  inspo: ["0", "3"],
-};
-const emptySearchParamsResult = {
-  promptId: null,
-  language: "en",
-  inspoIdeaId: null,
-};
+const fragmentWithoutText = "#prompt=42&lang=en";
+const malformedFragment = "#prompt=42abc&inspo=0&text=Hello";
 
 const errorCodes = {
   decryptionFailed: "DECRYPTION_FAILED",
@@ -182,6 +179,7 @@ const errorCodes = {
   rateLimited: "JOURNAL_RATE_LIMITED",
   limitReached: "JOURNAL_LIMIT_REACHED",
   notFound: "JOURNAL_NOT_FOUND",
+  journalChanged: "JOURNAL_CHANGED",
   saveFailed: "JOURNAL_SAVE_FAILED",
 } as const;
 
@@ -191,6 +189,7 @@ const databaseErrors = {
     message: "Too many entries added in the last minute",
   },
   limitReached: { code: "IN413", message: "The journal is full" },
+  noJournal: { code: "IN409", message: "The journal has no recovery key" },
   noRow: {
     code: "PGRST116",
     message: "JSON object requested, multiple (or no) rows returned",
@@ -200,14 +199,14 @@ const databaseErrors = {
 
 export {
   databaseErrors,
-  emptySearchParamsResult,
   fallbackPasskeyLabel,
-  inspoSearchParams,
-  inspoSearchParamsResult,
+  fragmentWithoutText,
+  inspoFragment,
+  inspoFragmentSource,
   iPhonePasskeyLabel,
-  malformedSearchParams,
-  promptSearchParams,
-  promptSearchParamsResult,
+  malformedFragment,
+  promptFragment,
+  promptFragmentSource,
   shortPassphrase,
   userAgents,
   documentFirstParagraph,

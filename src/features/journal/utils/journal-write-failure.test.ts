@@ -20,6 +20,14 @@ describe("toJournalWriteFailure", () => {
     expect(failure.code).toBe(errorCodes.limitReached);
   });
 
+  it("a missing-journal SQLSTATE becomes a journal-changed error", () => {
+    // Act
+    const failure = toJournalWriteFailure(databaseErrors.noJournal);
+
+    // Assert
+    expect(failure.code).toBe(errorCodes.journalChanged);
+  });
+
   it("no row matching becomes a not-found error", () => {
     // Act
     const failure = toJournalWriteFailure(databaseErrors.noRow);

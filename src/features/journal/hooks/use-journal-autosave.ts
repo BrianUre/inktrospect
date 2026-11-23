@@ -88,9 +88,23 @@ function useJournalAutosave({
       }
 
       const input = { id: entryId, ...ciphertext };
-      const result = isCreatedRef.current
-        ? await updateJournalEntry(input)
-        : await createJournalEntry(input);
+      let result: Awaited<ReturnType<typeof updateJournalEntry>>;
+
+      try {
+        result = isCreatedRef.current
+          ? await updateJournalEntry(input)
+          : await createJournalEntry(input);
+      } catch {
+        // The request itself failed (offline, a deploy in between): nothing reached the database.
+        result = {
+          ok: false,
+          error: {
+            code: "NETWORK",
+            message:
+              "We couldn't reach the server. Your entry will save when you're back online.",
+          },
+        };
+      }
 
       if (!result.ok) {
         // Keep the unsaved document so the next change, or a retry, saves it.
@@ -119,14 +133,17 @@ function useJournalAutosave({
     isSavingRef.current = true;
     let shouldContinue = true;
 
-    // Changes typed while a save is in flight are saved right after it.
-    while (shouldContinue && pendingDocumentRef.current !== null) {
-      const document = pendingDocumentRef.current;
-      pendingDocumentRef.current = null;
-      shouldContinue = await saveDocument(document);
+    try {
+      // Changes typed while a save is in flight are saved right after it.
+      while (shouldContinue && pendingDocumentRef.current !== null) {
+        const document = pendingDocumentRef.current;
+        pendingDocumentRef.current = null;
+        shouldContinue = await saveDocument(document);
+      }
+    } finally {
+      // Whatever happened, the next change must be able to save again.
+      isSavingRef.current = false;
     }
-
-    isSavingRef.current = false;
 
     if (shouldContinue && isCreatedRef.current) {
       setStatus("saved");

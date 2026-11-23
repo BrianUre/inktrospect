@@ -2,18 +2,15 @@
 
 import { LogIn } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactElement } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 
+import { useSignInHref } from "../hooks/use-sign-in-href";
+
 /** Links to the sign-in page, carrying the current URL so sign-in returns here. */
 function SignInLink(): ReactElement {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const query = searchParams.toString();
-  const currentPath = query === "" ? pathname : `${pathname}?${query}`;
-  const href = `/sign-in?${new URLSearchParams({ next: currentPath }).toString()}`;
+  const href = useSignInHref();
 
   return (
     <Link

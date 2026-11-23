@@ -2,7 +2,7 @@
 
 import { LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useTransition, type ReactElement } from "react";
+import type { ReactElement } from "react";
 
 import {
   DropdownMenu,
@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { signOut } from "../actions/sign-out";
+import { useSignOut } from "../hooks/use-sign-out";
 import type { AccountInterface } from "../types/account";
 import { AccountAvatar } from "./account-avatar";
 
@@ -25,13 +25,7 @@ const ITEM_CLASS_NAME =
   "cursor-pointer gap-2.5 rounded-xl px-2.5 py-2 text-slate-700 [&_svg]:text-slate-500";
 
 function UserMenuDropdown({ account }: UserMenuDropdownProps): ReactElement {
-  const [isSigningOut, startSignOut] = useTransition();
-
-  function handleSignOut(): void {
-    startSignOut(async () => {
-      await signOut();
-    });
-  }
+  const { isSigningOut, handleSignOut } = useSignOut();
 
   return (
     <DropdownMenu>

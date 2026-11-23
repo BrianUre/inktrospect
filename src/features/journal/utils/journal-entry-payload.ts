@@ -131,8 +131,16 @@ function parseJournalEntryPreview(
   return ok(parsed.data);
 }
 
+/** A source from outside the ciphertext (the new-entry URL fragment), or `null` when it isn't one. */
+function parseJournalEntrySource(raw: unknown): JournalEntrySource | null {
+  const parsed = sourceSchema.safeParse(raw);
+
+  return parsed.success ? parsed.data : null;
+}
+
 export {
   buildJournalEntryPayload,
+  parseJournalEntrySource,
   parseJournalEntryBody,
   parseJournalEntryPreview,
   SOURCE_TEXT_MAX_LENGTH,

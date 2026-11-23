@@ -134,7 +134,11 @@ function InspoIdeaItem({
         >
           <DropdownMenuItem asChild className={MENU_ITEM_CLASS_NAME}>
             <Link
-              href={`/journal/new?inspo=${idea.id}`}
+              // The fragment never reaches the server, so it can't tell which idea an entry answers.
+              href={`/journal/new#${new URLSearchParams({
+                inspo: String(idea.id),
+                text: idea.title,
+              }).toString()}`}
               data-testid="inspo-idea-write"
             >
               <PenLine aria-hidden />

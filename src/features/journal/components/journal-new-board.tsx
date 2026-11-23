@@ -4,29 +4,26 @@ import { createClient } from "@/lib/supabase/server";
 
 import { getJournalKeys } from "../api/get-journal-keys";
 import { getJournalOwner } from "../api/get-journal-owner";
-import type { JournalEntrySource } from "../types/journal";
 import { JournalGate } from "./journal-gate";
 import { JournalPreview } from "./journal-preview";
 import { NewJournalEntry } from "./new-journal-entry";
 
 interface JournalNewBoardProps {
-  source: JournalEntrySource | null;
-  markSourceDone: (() => Promise<{ ok: boolean }>) | null;
-  /** Where sign-in should return to, with the prompt or idea still chosen. */
-  returnPath: string;
+  /** Marks an Inspo idea as done, for entries that answer one. */
+  markIdeaDone: ((ideaId: number) => Promise<{ ok: boolean }>) | null;
 }
 
 /** A new entry. Reads the session, so render it inside a `<Suspense>`. */
 async function JournalNewBoard({
-  source,
-  markSourceDone,
-  returnPath,
+  markIdeaDone,
 }: JournalNewBoardProps): Promise<ReactElement> {
   const supabase = await createClient();
   const owner = await getJournalOwner(supabase);
 
+  // What the entry answers lives in the fragment, which never reaches the server,
+  // so sign-in returns to a blank entry.
   if (owner === null) {
-    return <JournalPreview returnPath={returnPath} />;
+    return <JournalPreview returnPath="/journal/new" />;
   }
 
   const keys = await getJournalKeys(supabase, owner.userId);
@@ -37,7 +34,7 @@ async function JournalNewBoard({
 
   return (
     <JournalGate userId={owner.userId} email={owner.email} slots={keys.value}>
-      <NewJournalEntry source={source} markSourceDone={markSourceDone} />
+      <NewJournalEntry markIdeaDone={markIdeaDone} />
     </JournalGate>
   );
 }

@@ -277,9 +277,11 @@ function PromptDeck({
               </Button>
               {/* Answering is the main action, so it sits between the arrows, in thumb reach. */}
               <Link
-                href={`/journal/new?${new URLSearchParams({
+                // The fragment never reaches the server, so it can't tell which prompt an entry answers.
+                href={`/journal/new#${new URLSearchParams({
                   prompt: String(currentPrompt.id),
                   lang: filters.language,
+                  text: currentPrompt.content,
                 }).toString()}`}
                 className={cn(
                   buttonVariants({ variant: "primary" }),

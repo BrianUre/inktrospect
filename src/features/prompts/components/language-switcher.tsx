@@ -15,23 +15,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/utils/cn";
 
-import { usePromptFilters } from "../hooks/use-prompt-filters";
-import type { Language } from "../types/prompt";
-import { LANGUAGE_LABELS, LANGUAGES, resolveLanguage } from "../utils/language";
+import { useLanguageSwitch } from "../hooks/use-language-switch";
+import { LANGUAGE_LABELS, LANGUAGES } from "../utils/language";
 import { getUiCopy } from "../utils/ui-copy";
 
 function LanguageSwitcher(): ReactElement {
-  const { filters, setFilters } = usePromptFilters();
-  const copy = getUiCopy(filters.lang);
-
-  async function handleValueChange(value: string): Promise<void> {
-    const language: Language = resolveLanguage(value);
-    if (language === filters.lang) {
-      return;
-    }
-    // Tag ids are language-specific names, so a tag filter wouldn't carry over meaningfully.
-    await setFilters({ lang: language, tag: null });
-  }
+  const { language: activeLanguage, switchLanguage } = useLanguageSwitch();
+  const copy = getUiCopy(activeLanguage);
 
   return (
     <DropdownMenu>
@@ -44,7 +34,7 @@ function LanguageSwitcher(): ReactElement {
         data-testid="language-switcher-trigger"
       >
         <Languages className="size-4 text-slate-500" aria-hidden />
-        <span>{LANGUAGE_LABELS[filters.lang]}</span>
+        <span>{LANGUAGE_LABELS[activeLanguage]}</span>
         <ChevronDown
           className="size-3.5 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180"
           aria-hidden
@@ -62,8 +52,8 @@ function LanguageSwitcher(): ReactElement {
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="mx-1 my-1 bg-slate-100" />
         <DropdownMenuRadioGroup
-          value={filters.lang}
-          onValueChange={handleValueChange}
+          value={activeLanguage}
+          onValueChange={switchLanguage}
         >
           {LANGUAGES.map((language) => (
             <DropdownMenuRadioItem

@@ -2,11 +2,16 @@ import type { Metadata } from "next";
 import { Suspense, type ReactElement } from "react";
 
 import { SiteHeader } from "@/components/layout/site-header";
+import {
+  AccountMenuSection,
+  AccountMenuSectionSkeleton,
+} from "@/features/account/components/account-menu-section";
 import { UserMenu } from "@/features/account/components/user-menu";
 import { UserMenuSkeleton } from "@/features/account/components/user-menu-skeleton";
 import { getDailyPrompt } from "@/features/prompts/api/get-daily-prompt";
 import { getPromptFilterOptions } from "@/features/prompts/api/get-prompt-filter-options";
 import { getRandomPrompts } from "@/features/prompts/api/get-random-prompts";
+import { LanguageMenuSection } from "@/features/prompts/components/language-menu-section";
 import { LanguageSwitcher } from "@/features/prompts/components/language-switcher";
 import { PromptDeck } from "@/features/prompts/components/prompt-deck";
 import type { PromptInterface } from "@/features/prompts/types/prompt";
@@ -52,7 +57,16 @@ export default async function PromptsPage({
 
   return (
     <>
-      <SiteHeader>
+      <SiteHeader
+        menu={
+          <>
+            <LanguageMenuSection />
+            <Suspense fallback={<AccountMenuSectionSkeleton />}>
+              <AccountMenuSection />
+            </Suspense>
+          </>
+        }
+      >
         <LanguageSwitcher />
         <Suspense fallback={<UserMenuSkeleton />}>
           <UserMenu />

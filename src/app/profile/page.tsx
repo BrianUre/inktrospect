@@ -4,6 +4,10 @@ import { Suspense, type ReactElement } from "react";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ProfileSettings } from "@/features/account/components/profile-settings";
 import { ProfileSettingsSkeleton } from "@/features/account/components/profile-settings-skeleton";
+import {
+  AccountMenuSection,
+  AccountMenuSectionSkeleton,
+} from "@/features/account/components/account-menu-section";
 import { UserMenu } from "@/features/account/components/user-menu";
 import { UserMenuSkeleton } from "@/features/account/components/user-menu-skeleton";
 
@@ -14,7 +18,13 @@ export const metadata: Metadata = {
 export default function ProfilePage(): ReactElement {
   return (
     <>
-      <SiteHeader>
+      <SiteHeader
+        menu={
+          <Suspense fallback={<AccountMenuSectionSkeleton />}>
+            <AccountMenuSection />
+          </Suspense>
+        }
+      >
         <Suspense fallback={<UserMenuSkeleton />}>
           <UserMenu />
         </Suspense>

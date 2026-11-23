@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { Suspense, type ReactElement } from "react";
 
 import { SiteHeader } from "@/components/layout/site-header";
+import {
+  AccountMenuSection,
+  AccountMenuSectionSkeleton,
+} from "@/features/account/components/account-menu-section";
 import { UserMenu } from "@/features/account/components/user-menu";
 import { UserMenuSkeleton } from "@/features/account/components/user-menu-skeleton";
 import { InspoBoard } from "@/features/inspo/components/inspo-board";
@@ -14,7 +18,13 @@ export const metadata: Metadata = {
 export default function InspoPage(): ReactElement {
   return (
     <>
-      <SiteHeader>
+      <SiteHeader
+        menu={
+          <Suspense fallback={<AccountMenuSectionSkeleton />}>
+            <AccountMenuSection />
+          </Suspense>
+        }
+      >
         <Suspense fallback={<UserMenuSkeleton />}>
           <UserMenu />
         </Suspense>

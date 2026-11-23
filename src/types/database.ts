@@ -97,6 +97,34 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"journal_entries": {
+                  Row: {
+                    "body_ciphertext": string,"body_iv": string,"created_at": string,"id": string,"preview_ciphertext": string,"preview_iv": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body_ciphertext": string,"body_iv": string,"created_at"?: string,"id": string,"preview_ciphertext": string,"preview_iv": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "body_ciphertext"?: string,"body_iv"?: string,"created_at"?: string,"id"?: string,"preview_ciphertext"?: string,"preview_iv"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"journal_keys": {
+                  Row: {
+                    "created_at": string,"credential_id": string | null,"id": string,"iv": string,"kdf_params": Json | null,"kind": Database["public"]['Enums']["journal_key_kind"],"label": string | null,"salt": string,"updated_at": string,"user_id": string,"wrapped_key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"credential_id"?: string | null,"id"?: string,"iv": string,"kdf_params"?: Json | null,"kind": Database["public"]['Enums']["journal_key_kind"],"label"?: string | null,"salt": string,"updated_at"?: string,"user_id"?: string,"wrapped_key": string
+                  }
+                  Update: {
+                    "created_at"?: string,"credential_id"?: string | null,"id"?: string,"iv"?: string,"kdf_params"?: Json | null,"kind"?: Database["public"]['Enums']["journal_key_kind"],"label"?: string | null,"salt"?: string,"updated_at"?: string,"user_id"?: string,"wrapped_key"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"display_name": string | null,"id": string,"updated_at": string
@@ -235,10 +263,13 @@ isOneToOne: false
                            },
 "prompt_card":
 { Args: { "target_language": Database["public"]['Enums']["language"],"target_prompt_id": number }; Returns: Json
+                           },
+"reset_journal":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            }
           }
           Enums: {
-            "language": "en"|"es"|"fr"
+            "journal_key_kind": "recovery"|"passphrase"|"passkey","language": "en"|"es"|"fr"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -358,7 +389,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "language": ["en", "es", "fr"]
+            "journal_key_kind": ["recovery", "passphrase", "passkey"],"language": ["en", "es", "fr"]
           }
         }
 } as const

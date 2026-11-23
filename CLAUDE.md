@@ -9,7 +9,10 @@ feature worth keeping from the previous app (`../journalink`): **prompts**. A vi
 journaling prompts one at a time, filters them by category or tag, and reads them in English,
 Spanish or French. The prompts page is public; visitors can sign in with Google to get an
 account and edit their profile. Signed-in users also get **Inspo**: a private backlog of ideas
-to journal about, captured during the week and ticked off once written about.
+to journal about, captured during the week and ticked off once written about. And they get the
+**Journal**: entries written in a rich text editor, in answer to a prompt, an Inspo idea or
+nothing at all, **end-to-end encrypted** so that nobody but the user (not even the database
+owner) can read them.
 
 **Read [DOCS.md](DOCS.md) before changing anything.** It indexes the engineering standards,
 skill docs and vendor references this project follows.
@@ -29,7 +32,9 @@ skill docs and vendor references this project follows.
 - `supabase/migrations/`: schema, RLS policies and the SQL query functions
   (`get_random_prompts`, `get_daily_prompt`, `get_popular_tags`, `get_categories`, `prompt_card`),
   plus `profiles` (one row per auth user, created by the `handle_new_user` trigger) and
-  `inspo_ideas` (per-user ideas, insert rate limit in `enforce_inspo_idea_limits`)
+  `inspo_ideas` (per-user ideas, insert rate limit in `enforce_inspo_idea_limits`), and the
+  journal's `journal_keys` / `journal_entries` (ciphertext only, see the migration header) with
+  `reset_journal()`
 - `supabase/seed.sql`: local seed data: the official Journalink prompt set (5 categories, 283 prompts × 3 languages,
   original ids kept, no tags yet)
 - `src/features/prompts/`: the prompts feature
@@ -41,6 +46,19 @@ skill docs and vendor references this project follows.
   (`api/get-account.ts`, `actions/` for sign-in/out and profile updates)
 - `src/features/inspo/`: the Inspo backlog at `/inspo` (`api/` reads, `actions/` for
   create/update/complete/reopen/delete); visitors see a preview with a sign-in link
+- `src/features/journal/`: the encrypted journal at `/journal`, `/journal/new` and
+  `/journal/[id]`
+  - `crypto/`: everything that touches keys or plaintext, browser-side only (Web Crypto
+    AES-256-GCM, Argon2id via `hash-wasm`, WebAuthn PRF for passkeys)
+  - `api/` reads and `actions/` writes see ciphertext only; `utils/` holds the pure parts
+    (entry payload, input shapes, recovery key format)
+  - `components/journal-key-provider.tsx`: holds the unlocked key in memory, mounted in the
+    root layout so it survives client navigation; `journal-gate.tsx` shows setup / unlock /
+    the content
+  - Tiptap (`@tiptap/react`, StarterKit) is the editor
+- `src/app/journal/new/new-entry-loader.tsx`: where prompts and Inspo meet the journal. It
+  resolves `?prompt=&lang=` or `?inspo=` and hands the journal the text to copy plus a bound
+  `completeInspoIdea` action
 - `src/proxy.ts`: refreshes the Supabase session cookie on every request
 - `src/app/auth/callback/route.ts`: exchanges the OAuth code for a session
 - `src/types/database.ts`: generated; regenerate with `npm run db:types`, never edit by hand
@@ -64,10 +82,22 @@ skill docs and vendor references this project follows.
 - **Filter state is in the URL** (`?lang=&category=&tag=`); changing it re-renders the page on
   the server, and the deck resets via its `key`.
 - `api/` holds read functions; `actions/` holds Server Actions (mutations).
+- **The journal is end-to-end encrypted. Never decrypt on the server.** A random 256-bit
+  journal key is made in the browser at setup and never leaves it unwrapped. `journal_keys`
+  stores it wrapped (AES-GCM) once per unlock method: the recovery key (160 random bits, HKDF;
+  always present, replaceable, never deletable), an optional passphrase (Argon2id, 64 MiB,
+  3 passes, ≥ 12 characters) and any number of passkeys (WebAuthn PRF output, HKDF; up to 10).
+  Each entry is two ciphertexts, a preview for the list and the body (Tiptap JSON), both bound
+  through AES-GCM associated data to `user:entry:part`; the entry id is a browser-made UUID for
+  that reason. The prompt or Inspo text an entry answers is copied *inside* the ciphertext, so
+  the database only learns timestamps and sizes. Changing unlock methods re-asks for an
+  existing one, because the session key is non-extractable. Losing every method means the
+  entries are gone; `reset_journal()` lets the user start over. Passkeys need a secure context:
+  over `npm run dev:lan` (plain http on a LAN IP) only the passphrase and recovery key work.
 
 ## Roadmap (not built yet)
 
-Saved prompts (favorite / for later) → replies (journal entries) → user tags
+Saved prompts (favorite / for later) → user tags
 → admin prompt editor → AI translation of new prompts. The old implementation of each lives in
 `../journalink/back/src/models/` for reference.
 

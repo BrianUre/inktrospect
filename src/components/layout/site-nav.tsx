@@ -18,7 +18,7 @@ const NAV_LINKS: NavLinkInterface[] = [
   { href: "/inspo", label: "Inspo", icon: Lightbulb },
 ];
 
-/** The app's main sections. Labels collapse to icons on narrow screens, where the header is tight. */
+/** The app's main sections. */
 function SiteNav(): ReactElement {
   const pathname = usePathname();
 
@@ -31,11 +31,9 @@ function SiteNav(): ReactElement {
           <Link
             key={href}
             href={href}
-            aria-label={label}
             aria-current={isActive ? "page" : undefined}
-            title={label}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition duration-150 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none active:scale-95",
+              "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition duration-150 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none active:scale-95",
               isActive
                 ? "bg-slate-900/5 text-slate-900"
                 : "text-slate-500 hover:bg-slate-900/5 hover:text-slate-900",
@@ -43,7 +41,7 @@ function SiteNav(): ReactElement {
             data-testid={`site-nav-${label.toLowerCase()}`}
           >
             <Icon className="size-4" aria-hidden />
-            <span className="hidden sm:inline">{label}</span>
+            {label}
           </Link>
         );
       })}

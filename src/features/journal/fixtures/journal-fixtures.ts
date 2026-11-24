@@ -101,12 +101,42 @@ const validWrappedKey = "A".repeat(64);
 const validSalt = "AAECAwQFBgcICQoLDA0ODw==";
 const validCredentialId = "Y3JlZGVudGlhbC1pZC0xMjM0NQ";
 
-const entryInput = {
+/** The recovery slot id naming a private journal. */
+const vaultId = "9b8a7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d";
+
+/** An entry write from a private journal. */
+const encryptedEntryWrite = {
+  form: "encrypted" as const,
   id: entryId,
+  vaultId,
   previewCiphertext: validCiphertext,
   previewIv: validIv,
   bodyCiphertext: validCiphertext,
   bodyIv: validIv,
+};
+
+/** The same entry from a standard journal. */
+const plainEntryWrite = {
+  form: "plain" as const,
+  id: entryId,
+  preview: {
+    version: 1 as const,
+    source: promptSource,
+    excerpt: documentFirstParagraph,
+    wordCount: 5,
+  },
+  body: { version: 1 as const, source: promptSource, document: sampleDocument },
+};
+
+/** One paragraph of 700,000 characters: past the plain body cap, under the database's. */
+const oversizedDocument: JournalDocument = {
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "a".repeat(700_000) }],
+    },
+  ],
 };
 
 const recoverySlotInput: NewJournalKeySlotInterface = {
@@ -211,8 +241,8 @@ export {
   userAgents,
   documentFirstParagraph,
   emptyDocument,
+  encryptedEntryWrite,
   entryId,
-  entryInput,
   errorCodes,
   fastArgon2Params,
   formattedRecoveryKey,
@@ -222,9 +252,11 @@ export {
   notBase64,
   otherEntryId,
   otherUserId,
+  oversizedDocument,
   passkeySlotInput,
   passphrase,
   passphraseSlotInput,
+  plainEntryWrite,
   promptSource,
   recoveryKeyBytes,
   recoverySlotInput,
@@ -234,5 +266,6 @@ export {
   sloppyRecoveryKey,
   tooShortRecoveryKey,
   userId,
+  vaultId,
   wrongPassphrase,
 };

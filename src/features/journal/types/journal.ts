@@ -45,14 +45,14 @@ type JournalEntrySource =
 /** Tiptap's document JSON. Only the editor interprets it. */
 type JournalDocument = Record<string, unknown>;
 
-/** The decrypted body of an entry. */
+/** The body of an entry: what the editor opens. */
 interface JournalEntryBodyInterface {
   version: 1;
   source: JournalEntrySource | null;
   document: JournalDocument;
 }
 
-/** The decrypted preview of an entry: just enough for the list. */
+/** The preview of an entry: just enough for the list. */
 interface JournalEntryPreviewInterface {
   version: 1;
   source: JournalEntrySource | null;
@@ -60,21 +60,7 @@ interface JournalEntryPreviewInterface {
   wordCount: number;
 }
 
-/** An entry as stored: ciphertext plus the timestamps the database keeps in the clear. */
-interface EncryptedJournalEntryInterface {
-  id: string;
-  previewCiphertext: string;
-  previewIv: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface EncryptedJournalEntryBodyInterface extends EncryptedJournalEntryInterface {
-  bodyCiphertext: string;
-  bodyIv: string;
-}
-
-/** The four ciphertext columns an entry write sends. */
+/** The four ciphertext columns an encrypted entry write sends. */
 interface JournalEntryCiphertextInterface {
   previewCiphertext: string;
   previewIv: string;
@@ -82,13 +68,79 @@ interface JournalEntryCiphertextInterface {
   bodyIv: string;
 }
 
-/** A decrypted entry ready for the list. */
+/**
+ * One part of an entry as stored. Plain parts arrive already parsed (`null`
+ * when what's stored doesn't match the payload schema); encrypted ones are
+ * opened in the browser.
+ */
+type StoredEntryPart<T> =
+  | { form: "plain"; value: T | null }
+  | { form: "encrypted"; ciphertext: string; iv: string };
+
+/** An entry as the list loads it: its preview, plus the timestamps the database keeps in the clear. */
+interface StoredJournalEntryInterface {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  preview: StoredEntryPart<JournalEntryPreviewInterface>;
+}
+
+/** An entry as the editor loads it. */
+interface StoredJournalEntryWithBodyInterface extends StoredJournalEntryInterface {
+  body: StoredEntryPart<JournalEntryBodyInterface>;
+}
+
+/**
+ * What an entry write sends, in the form the journal's mode calls for. An
+ * encrypted write names the journal its key belongs to, so the server can
+ * refuse one from a journal reset since the page loaded.
+ */
+type JournalEntryWriteInterface =
+  | {
+      form: "plain";
+      id: string;
+      preview: JournalEntryPreviewInterface;
+      body: JournalEntryBodyInterface;
+    }
+  | ({
+      form: "encrypted";
+      id: string;
+      vaultId: string;
+    } & JournalEntryCiphertextInterface);
+
+/** An encrypted write: what making a journal private sends for each plain entry. */
+type EncryptedJournalEntryWriteInterface = Extract<
+  JournalEntryWriteInterface,
+  { form: "encrypted" }
+>;
+
+/** An entry ready for the list. */
 interface JournalEntryListItemInterface {
   id: string;
   createdAt: string;
   updatedAt: string;
+  /** `null` when it couldn't be read (or decrypted). */
   preview: JournalEntryPreviewInterface | null;
 }
+
+/** A journal with no keys: entries are stored plain, so there's nothing to unlock. */
+interface StandardJournalAccessInterface {
+  mode: "standard";
+  userId: string;
+}
+
+/** A private journal, unlocked in this tab. */
+interface PrivateJournalAccessInterface {
+  mode: "private";
+  userId: string;
+  /** The current journal's recovery slot id. */
+  vaultId: string;
+  key: CryptoKey;
+}
+
+/** An open journal: what reading and writing entries needs. */
+type JournalAccessInterface =
+  StandardJournalAccessInterface | PrivateJournalAccessInterface;
 
 /** How a Server Action reports failure to the client. */
 interface JournalActionFailureInterface {
@@ -101,9 +153,9 @@ type JournalActionResult<T> = Result<T, JournalActionFailureInterface>;
 
 export type {
   Argon2ParamsInterface,
-  EncryptedJournalEntryBodyInterface,
-  EncryptedJournalEntryInterface,
+  EncryptedJournalEntryWriteInterface,
   JournalActionFailureInterface,
+  JournalAccessInterface,
   JournalActionResult,
   JournalDocument,
   JournalEntryBodyInterface,
@@ -111,8 +163,14 @@ export type {
   JournalEntryListItemInterface,
   JournalEntryPreviewInterface,
   JournalEntrySource,
+  JournalEntryWriteInterface,
   JournalKeyKind,
   JournalKeySlotInterface,
   JournalLanguage,
   NewJournalKeySlotInterface,
+  PrivateJournalAccessInterface,
+  StandardJournalAccessInterface,
+  StoredEntryPart,
+  StoredJournalEntryInterface,
+  StoredJournalEntryWithBodyInterface,
 };

@@ -34,13 +34,13 @@ const sourceSchema = z.discriminatedUnion("type", [
 
 const documentSchema = z.record(z.string(), z.unknown());
 
-const bodySchema = z.object({
+const journalEntryBodySchema = z.object({
   version: z.literal(1),
   source: sourceSchema.nullable(),
   document: documentSchema,
 });
 
-const previewSchema = z.object({
+const journalEntryPreviewSchema = z.object({
   version: z.literal(1),
   source: sourceSchema.nullable(),
   excerpt: z.string(),
@@ -68,7 +68,7 @@ interface JournalEntryPayloadInterface {
   body: JournalEntryBodyInterface;
 }
 
-/** What gets encrypted for an entry: the full body, and a small preview derived from it. */
+/** What gets saved (and, in a private journal, encrypted) for an entry: the full body, and a small preview derived from it. */
 function buildJournalEntryPayload({
   source,
   document,
@@ -95,16 +95,11 @@ function parseJson(json: string): Result<unknown, InvalidEntryPayloadError> {
   }
 }
 
-function parseJournalEntryBody(
-  json: string,
-): Result<JournalEntryBodyInterface, InvalidEntryPayloadError> {
-  const raw = parseJson(json);
-
-  if (!raw.ok) {
-    return raw;
-  }
-
-  const parsed = bodySchema.safeParse(raw.value);
+function parseWith<T>(
+  schema: z.ZodType<T>,
+  raw: unknown,
+): Result<T, InvalidEntryPayloadError> {
+  const parsed = schema.safeParse(raw);
 
   if (!parsed.success) {
     return err(new InvalidEntryPayloadError(parsed.error.message));
@@ -113,22 +108,36 @@ function parseJournalEntryBody(
   return ok(parsed.data);
 }
 
+/** A body as stored in the plain form, or decoded from JSON. */
+function parseJournalEntryBodyValue(
+  raw: unknown,
+): Result<JournalEntryBodyInterface, InvalidEntryPayloadError> {
+  return parseWith(journalEntryBodySchema, raw);
+}
+
+/** A preview as stored in the plain form, or decoded from JSON. */
+function parseJournalEntryPreviewValue(
+  raw: unknown,
+): Result<JournalEntryPreviewInterface, InvalidEntryPayloadError> {
+  return parseWith(journalEntryPreviewSchema, raw);
+}
+
+/** A decrypted body. */
+function parseJournalEntryBody(
+  json: string,
+): Result<JournalEntryBodyInterface, InvalidEntryPayloadError> {
+  const raw = parseJson(json);
+
+  return raw.ok ? parseJournalEntryBodyValue(raw.value) : raw;
+}
+
+/** A decrypted preview. */
 function parseJournalEntryPreview(
   json: string,
 ): Result<JournalEntryPreviewInterface, InvalidEntryPayloadError> {
   const raw = parseJson(json);
 
-  if (!raw.ok) {
-    return raw;
-  }
-
-  const parsed = previewSchema.safeParse(raw.value);
-
-  if (!parsed.success) {
-    return err(new InvalidEntryPayloadError(parsed.error.message));
-  }
-
-  return ok(parsed.data);
+  return raw.ok ? parseJournalEntryPreviewValue(raw.value) : raw;
 }
 
 /** A source from outside the ciphertext (the new-entry URL fragment), or `null` when it isn't one. */
@@ -140,8 +149,12 @@ function parseJournalEntrySource(raw: unknown): JournalEntrySource | null {
 
 export {
   buildJournalEntryPayload,
-  parseJournalEntrySource,
+  journalEntryBodySchema,
+  journalEntryPreviewSchema,
   parseJournalEntryBody,
+  parseJournalEntryBodyValue,
   parseJournalEntryPreview,
+  parseJournalEntryPreviewValue,
+  parseJournalEntrySource,
   SOURCE_TEXT_MAX_LENGTH,
 };

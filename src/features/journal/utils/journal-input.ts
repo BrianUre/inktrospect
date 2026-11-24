@@ -5,14 +5,20 @@ import { err, ok, type Result } from "@/types/result";
 import { InvalidJournalInputError } from "../types/errors";
 import type {
   Argon2ParamsInterface,
-  JournalEntryCiphertextInterface,
+  EncryptedJournalEntryWriteInterface,
+  JournalEntryWriteInterface,
   NewJournalKeySlotInterface,
 } from "../types/journal";
+import {
+  journalEntryBodySchema,
+  journalEntryPreviewSchema,
+} from "./journal-entry-payload";
 
 /**
- * The server can't read anything the journal sends, so validation is about
- * shape: base64 of the right lengths, mirroring the checks in the journal
- * migration, plus caps that keep a request inside the Server Action body limit.
+ * The server can't read what a private journal sends, so validation there is
+ * about shape: base64 of the right lengths, mirroring the checks in the
+ * journal migration. Plain entries are checked against the payload schema.
+ * Both get caps that keep a request inside the Server Action body limit.
  */
 
 /** A 12-byte AES-GCM nonce. */
@@ -23,6 +29,16 @@ const base64Pattern = /^[A-Za-z0-9+/]*={0,2}$/;
 
 /** Under Next.js's 1 MB Server Action limit, with room for the rest of the request. */
 const BODY_CIPHERTEXT_MAX_LENGTH = 900_000;
+
+/**
+ * A plain body, as UTF-8 JSON. Smaller than the ciphertext cap so that an
+ * entry written in a standard journal still fits once it's encrypted (base64
+ * adds a third).
+ */
+const PLAIN_BODY_MAX_BYTES = 600_000;
+
+/** Mirrors `journal_entries_preview_size`, with room for how Postgres spaces JSON. */
+const PLAIN_PREVIEW_MAX_BYTES = 7000;
 
 /** Mirrors `journal_entries_preview_length`. */
 const PREVIEW_CIPHERTEXT_MAX_LENGTH = 8000;
@@ -47,7 +63,32 @@ const entryCiphertextSchema = z.object({
   bodyIv: ivSchema,
 });
 
-const entryInputSchema = entryCiphertextSchema.extend({ id: entryIdSchema });
+function jsonByteLength(value: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(value)).length;
+}
+
+const plainEntryWriteSchema = z.object({
+  form: z.literal("plain"),
+  id: entryIdSchema,
+  preview: journalEntryPreviewSchema.refine(
+    (preview) => jsonByteLength(preview) <= PLAIN_PREVIEW_MAX_BYTES,
+  ),
+  body: journalEntryBodySchema.refine(
+    (body) => jsonByteLength(body) <= PLAIN_BODY_MAX_BYTES,
+  ),
+});
+
+const encryptedEntryWriteSchema = entryCiphertextSchema.extend({
+  form: z.literal("encrypted"),
+  id: entryIdSchema,
+  /** The recovery slot id of the journal whose key encrypted this entry. */
+  vaultId: z.uuid(),
+});
+
+const entryWriteSchema = z.discriminatedUnion("form", [
+  plainEntryWriteSchema,
+  encryptedEntryWriteSchema,
+]);
 
 /** Bounded so a slot can't make every unlock take minutes or exhaust a phone's memory. */
 const argon2ParamsSchema = z.object({
@@ -119,13 +160,27 @@ function parseJournalId(
   return toResult(entryIdSchema.safeParse(raw));
 }
 
-function parseJournalEntryInput(
+function parseJournalEntryWrite(
   raw: unknown,
-): Result<
-  JournalEntryCiphertextInterface & { id: string },
-  InvalidJournalInputError
-> {
-  return toResult(entryInputSchema.safeParse(raw));
+): Result<JournalEntryWriteInterface, InvalidJournalInputError> {
+  return toResult(entryWriteSchema.safeParse(raw));
+}
+
+function parseEncryptedJournalEntryWrite(
+  raw: unknown,
+): Result<EncryptedJournalEntryWriteInterface, InvalidJournalInputError> {
+  return toResult(encryptedEntryWriteSchema.safeParse(raw));
+}
+
+/** Whether a write is past the caps above: checked in the browser, to say so instead of failing. */
+function isJournalEntryWriteTooLarge(
+  write: JournalEntryWriteInterface,
+): boolean {
+  if (write.form === "encrypted") {
+    return write.bodyCiphertext.length > BODY_CIPHERTEXT_MAX_LENGTH;
+  }
+
+  return jsonByteLength(write.body) > PLAIN_BODY_MAX_BYTES;
 }
 
 function parseJournalVaultInput(
@@ -157,11 +212,12 @@ function parseArgon2Params(raw: unknown): Argon2ParamsInterface | null {
 }
 
 export {
-  BODY_CIPHERTEXT_MAX_LENGTH,
+  isJournalEntryWriteTooLarge,
   parseAddedJournalKeyInput,
   parseArgon2Params,
+  parseEncryptedJournalEntryWrite,
   parseJournalId,
-  parseJournalEntryInput,
+  parseJournalEntryWrite,
   parseJournalVaultInput,
   parseReplacedJournalKeyInput,
 };

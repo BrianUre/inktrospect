@@ -5,16 +5,20 @@ import type { ButtonHTMLAttributes, ReactElement } from "react";
 import { cn } from "@/utils/cn";
 
 const buttonVariants = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-full font-medium transition duration-150 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-50",
+  // The corner radius is set per variant: cva doesn't merge classes, so a base
+  // radius and a variant radius would both apply and the CSS order would pick one.
+  "inline-flex cursor-pointer items-center justify-center gap-2 font-medium transition duration-150 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {
       variant: {
-        primary: "bg-slate-900 text-white hover:bg-slate-800",
+        primary:
+          "rounded-xl bg-purple-600 text-white shadow-sm hover:bg-purple-700 active:bg-purple-800",
         outline:
-          "border border-slate-200 bg-white/80 text-slate-700 shadow-sm backdrop-blur hover:bg-white",
-        ghost: "text-slate-600 hover:bg-slate-900/5 hover:text-slate-900",
+          "rounded-full border border-slate-200 bg-white/80 text-slate-700 shadow-sm backdrop-blur hover:bg-white",
+        ghost:
+          "rounded-full text-slate-600 hover:bg-slate-900/5 hover:text-slate-900",
         destructive:
-          "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-300",
+          "rounded-full bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-300",
       },
       size: {
         sm: "h-8 px-3 text-sm",

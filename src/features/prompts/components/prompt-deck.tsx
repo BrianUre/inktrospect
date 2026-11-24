@@ -39,6 +39,7 @@ import {
   getExcludedIds,
   shouldFetchMore,
 } from "../utils/prompt-deck";
+import { newEntryHref } from "../utils/new-entry-href";
 import { getUiCopy } from "../utils/ui-copy";
 import { PromptCard } from "./prompt-card";
 import { PromptFilterMenu } from "./prompt-filter-menu";
@@ -193,7 +194,9 @@ function PromptDeck({
   }
 
   return (
-    <div className="relative isolate flex flex-1 flex-col">
+    // The gradient fills the nearest positioned ancestor (the page's main area),
+    // so it also runs behind the collection switch above the deck.
+    <div className="flex flex-1 flex-col">
       {/* One gradient layer per category color, cross-faded so the background transition stays on opacity only. */}
       <AnimatePresence initial={false}>
         <motion.div
@@ -277,12 +280,10 @@ function PromptDeck({
               </Button>
               {/* Answering is the main action, so it sits between the arrows, in thumb reach. */}
               <Link
-                // The fragment never reaches the server, so it can't tell which prompt an entry answers.
-                href={`/journal/new#${new URLSearchParams({
-                  prompt: String(currentPrompt.id),
-                  lang: filters.language,
-                  text: currentPrompt.content,
-                }).toString()}`}
+                href={newEntryHref({
+                  prompt: currentPrompt,
+                  language: filters.language,
+                })}
                 className={cn(
                   buttonVariants({ variant: "primary" }),
                   "h-12 px-6 text-base",

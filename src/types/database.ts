@@ -57,6 +57,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"collection_prompts": {
+                  Row: {
+                    "added_at": string,"collection_id": number,"prompt_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"collection_id": number,"prompt_id": number
+                  }
+                  Update: {
+                    "added_at"?: string,"collection_id"?: number,"prompt_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fk_collection_prompts_collections"
+      columns: ["collection_id"]
+isOneToOne: false
+      referencedRelation: "collections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fk_collection_prompts_prompts"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "prompts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fk_collection_prompts_prompts"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "untranslated_prompts"
+      referencedColumns: ["prompt_id"]
+    }
+                  ]
+                },"collections": {
+                  Row: {
+                    "created_at": string,"id": number,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"slug": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"slug"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"daily_prompts": {
                   Row: {
                     "date": string,"prompt_id": number
@@ -75,6 +121,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "prompts"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fk_daily_prompts_prompts"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "untranslated_prompts"
+      referencedColumns: ["prompt_id"]
     }
                   ]
                 },"inspo_ideas": {
@@ -157,6 +209,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "prompts"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fk_prompt_contents_prompts"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "untranslated_prompts"
+      referencedColumns: ["prompt_id"]
+    }
+                  ]
+                },"prompt_reports": {
+                  Row: {
+                    "created_at": string,"prompt_id": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"prompt_id": number,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"prompt_id"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fk_prompt_reports_prompts"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "prompts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fk_prompt_reports_prompts"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "untranslated_prompts"
+      referencedColumns: ["prompt_id"]
     }
                   ]
                 },"prompt_tags": {
@@ -178,6 +262,12 @@ isOneToOne: false
       referencedRelation: "prompts"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "fk_prompt_tags_prompts"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "untranslated_prompts"
+      referencedColumns: ["prompt_id"]
+    },{
       foreignKeyName: "fk_prompt_tags_tags"
       columns: ["tag_id"]
 isOneToOne: false
@@ -185,16 +275,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"prompts": {
+                },"prompt_votes": {
                   Row: {
-                    "category_id": number,"created_at": string,"id": number,"is_active": boolean
+                    "created_at": string,"prompt_id": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": number,"created_at"?: string,"id"?: never,"is_active"?: boolean
+                    "created_at"?: string,"prompt_id": number,"user_id"?: string
                   }
                   Update: {
-                    "category_id"?: number,"created_at"?: string,"id"?: never,"is_active"?: boolean
+                    "created_at"?: string,"prompt_id"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fk_prompt_votes_prompts"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "prompts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "fk_prompt_votes_prompts"
+      columns: ["prompt_id"]
+isOneToOne: false
+      referencedRelation: "untranslated_prompts"
+      referencedColumns: ["prompt_id"]
+    }
+                  ]
+                },"prompts": {
+                  Row: {
+                    "author_id": string | null,"category_id": number,"created_at": string,"hidden_at": string | null,"id": number,"is_active": boolean,"is_anonymous": boolean,"original_language": Database["public"]['Enums']["language"] | null,"vote_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"category_id": number,"created_at"?: string,"hidden_at"?: string | null,"id"?: never,"is_active"?: boolean,"is_anonymous"?: boolean,"original_language"?: Database["public"]['Enums']["language"] | null,"vote_count"?: number
+                  }
+                  Update: {
+                    "author_id"?: string | null,"category_id"?: number,"created_at"?: string,"hidden_at"?: string | null,"id"?: never,"is_active"?: boolean,"is_anonymous"?: boolean,"original_language"?: Database["public"]['Enums']["language"] | null,"vote_count"?: number
                   }
                   Relationships: [
                     {
@@ -242,30 +358,52 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "untranslated_prompts": {
+                  Row: {
+                    "missing_languages": (Database["public"]['Enums']["language"])[] | null,"original_language": Database["public"]['Enums']["language"] | null,"prompt_id": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
-            "get_categories":
+            "delete_community_prompt":
+{ Args: { "target_prompt_id": number }; Returns: boolean
+                           },
+"get_categories":
 { Args: { "target_language": Database["public"]['Enums']["language"] }; Returns: {
               "id": number,"name": string,"slug": string
+            }[]
+                           },
+"get_collection_prompts":
+{ Args: { "collection_slug": string,"filter_category_id"?: number,"page_offset"?: number,"page_size"?: number,"sort_order"?: string,"target_language": Database["public"]['Enums']["language"] }; Returns: {
+              "added_at": string,"author_name": string,"card": Json,"has_voted": boolean,"is_anonymous": boolean,"is_mine": boolean,"vote_count": number
             }[]
                            },
 "get_daily_prompt":
 { Args: { "target_date"?: string,"target_language": Database["public"]['Enums']["language"] }; Returns: Json
                            },
 "get_popular_tags":
-{ Args: { "result_limit"?: number,"target_language": Database["public"]['Enums']["language"] }; Returns: {
+{ Args: { "collection_slug"?: string,"result_limit"?: number,"target_language": Database["public"]['Enums']["language"] }; Returns: {
               "id": number,"name": string,"prompt_count": number
             }[]
                            },
 "get_random_prompts":
-{ Args: { "batch_size"?: number,"exclude_ids"?: (number)[],"filter_category_id"?: number,"filter_tag_id"?: number,"target_language": Database["public"]['Enums']["language"] }; Returns: Json[]
+{ Args: { "batch_size"?: number,"collection_slug"?: string,"exclude_ids"?: (number)[],"filter_category_id"?: number,"filter_tag_id"?: number,"target_language": Database["public"]['Enums']["language"] }; Returns: Json[]
+                           },
+"prompt_author_name":
+{ Args: { "target_prompt_id": number }; Returns: string
                            },
 "prompt_card":
 { Args: { "target_language": Database["public"]['Enums']["language"],"target_prompt_id": number }; Returns: Json
                            },
 "reset_journal":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"submit_community_prompt":
+{ Args: { "is_anonymous"?: boolean,"prompt_category_id": number,"prompt_content": string,"prompt_language": Database["public"]['Enums']["language"] }; Returns: number
                            }
           }
           Enums: {

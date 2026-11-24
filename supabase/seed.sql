@@ -1153,6 +1153,13 @@ insert into public.prompt_contents (prompt_id, language, content) values
   (335, 'es', 'Describe tu rostro con tanto detalle como te sea posible.'),
   (335, 'fr', 'Décris ton visage avec autant de détails que tu le peux.');
 
+-- Every seeded prompt is ours.
+insert into public.collection_prompts (collection_id, prompt_id, added_at)
+select collections.id, prompts.id, prompts.created_at
+from public.prompts
+cross join public.collections
+where collections.slug = 'app';
+
 -- Explicit ids don't advance the identity sequences; move them past the seeded rows.
 select setval(pg_get_serial_sequence('public.categories', 'id'), (select max(id) from public.categories));
 select setval(pg_get_serial_sequence('public.prompts', 'id'), (select max(id) from public.prompts));

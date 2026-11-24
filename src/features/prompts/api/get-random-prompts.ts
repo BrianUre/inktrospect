@@ -23,6 +23,8 @@ async function getRandomPrompts(
     filter_tag_id: filters.tagId ?? undefined,
     exclude_ids: excludeIds,
     batch_size: BATCH_SIZE,
+    // The deck only ever deals our own prompts.
+    collection_slug: "app",
   });
 
   if (error) {

@@ -6,7 +6,7 @@ import { err, ok, type Result } from "@/types/result";
 import { PromptFetchError } from "../types/errors";
 import type {
   CategoryInterface,
-  Language,
+  PromptFiltersInterface,
   TagInterface,
 } from "../types/prompt";
 
@@ -19,13 +19,17 @@ interface PromptFilterOptionsInterface {
 
 async function getPromptFilterOptions(
   supabase: SupabaseClient<Database>,
-  language: Language,
+  {
+    language,
+    collection,
+  }: Pick<PromptFiltersInterface, "language" | "collection">,
 ): Promise<Result<PromptFilterOptionsInterface, PromptFetchError>> {
   const [categories, tags] = await Promise.all([
     supabase.rpc("get_categories", { target_language: language }),
     supabase.rpc("get_popular_tags", {
       target_language: language,
       result_limit: POPULAR_TAG_LIMIT,
+      collection_slug: collection,
     }),
   ]);
 

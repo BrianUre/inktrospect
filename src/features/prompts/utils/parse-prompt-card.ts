@@ -47,4 +47,4 @@ function parsePromptCards(
   return ok(prompts);
 }
 
-export { parsePromptCard, parsePromptCards };
+export { parsePromptCard, parsePromptCards, promptCardSchema };

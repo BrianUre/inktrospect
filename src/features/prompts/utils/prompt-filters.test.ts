@@ -25,6 +25,14 @@ describe("parsePromptFilters", () => {
     // Assert
     expect(result).toEqual(parsedFilters.defaults);
   });
+
+  it("parsing community search params drops the tag", () => {
+    // Act
+    const result = parsePromptFilters(searchParams.community);
+
+    // Assert
+    expect(result).toEqual(parsedFilters.community);
+  });
 });
 
 describe("resolveLanguage", () => {

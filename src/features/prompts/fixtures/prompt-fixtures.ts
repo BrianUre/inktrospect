@@ -43,12 +43,38 @@ const invalidShapeErrorCode = "INVALID_PROMPT_SHAPE";
 
 const searchParams = {
   valid: { lang: "fr", category: "2", tag: "5" },
-  malformed: { lang: "de", category: "-3", tag: ["5", "6"] },
+  malformed: {
+    lang: "de",
+    category: "-3",
+    tag: ["5", "6"],
+    collection: "official",
+    sort: "oldest",
+  },
+  community: { collection: "community", sort: "top", category: "2", tag: "5" },
 };
 
 const parsedFilters = {
-  valid: { language: "fr", categoryId: 2, tagId: 5 },
-  defaults: { language: "en", categoryId: null, tagId: null },
+  valid: {
+    collection: "app",
+    language: "fr",
+    categoryId: 2,
+    tagId: 5,
+    sort: "newest",
+  },
+  defaults: {
+    collection: "app",
+    language: "en",
+    categoryId: null,
+    tagId: null,
+    sort: "newest",
+  },
+  community: {
+    collection: "community",
+    language: "en",
+    categoryId: 2,
+    tagId: null,
+    sort: "top",
+  },
 } as const;
 
 const unknownLanguage = "de";

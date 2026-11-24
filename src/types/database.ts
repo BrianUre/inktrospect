@@ -99,14 +99,14 @@ isOneToOne: false
                   ]
                 },"journal_entries": {
                   Row: {
-                    "body_ciphertext": string,"body_iv": string,"created_at": string,"id": string,"preview_ciphertext": string,"preview_iv": string,"updated_at": string,"user_id": string
+                    "body": Json | null,"body_ciphertext": string | null,"body_iv": string | null,"created_at": string,"id": string,"preview": Json | null,"preview_ciphertext": string | null,"preview_iv": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body_ciphertext": string,"body_iv": string,"created_at"?: string,"id": string,"preview_ciphertext": string,"preview_iv": string,"updated_at"?: string,"user_id"?: string
+                    "body"?: Json | null,"body_ciphertext"?: string | null,"body_iv"?: string | null,"created_at"?: string,"id": string,"preview"?: Json | null,"preview_ciphertext"?: string | null,"preview_iv"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "body_ciphertext"?: string,"body_iv"?: string,"created_at"?: string,"id"?: string,"preview_ciphertext"?: string,"preview_iv"?: string,"updated_at"?: string,"user_id"?: string
+                    "body"?: Json | null,"body_ciphertext"?: string | null,"body_iv"?: string | null,"created_at"?: string,"id"?: string,"preview"?: Json | null,"preview_ciphertext"?: string | null,"preview_iv"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

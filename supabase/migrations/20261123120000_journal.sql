@@ -1,17 +1,27 @@
--- Journal: end-to-end encrypted entries.
+-- Journal: entries, optionally end-to-end encrypted.
 --
--- The browser encrypts everything with a per-user journal key the server never
--- sees. The database only stores ciphertext:
+-- A journal starts out standard: entries are stored as plain JSON, protected
+-- by RLS like the rest of the user's data (and readable by whoever runs the
+-- database). The user can make it private: from then on the browser encrypts
+-- everything with a per-user journal key the server never sees, and the
+-- database only stores ciphertext.
 --
---   journal_keys     one row per way to unlock the journal (recovery key,
---                    passphrase, passkey). Each holds the same journal key,
---                    wrapped (AES-GCM) with a key derived from that method.
---   journal_entries  the entries, as two ciphertexts: a small preview for the
---                    list and the full body for the editor. The prompt or Inspo
---                    idea an entry answers is inside the ciphertext too, and the
---                    app hands it to the editor in the URL fragment, which never
---                    reaches the server. What the database does learn: when
---                    entries are written and roughly how long they are.
+--   journal_keys     one row per way to unlock a private journal (recovery
+--                    key, passphrase, passkey). Each holds the same journal
+--                    key, wrapped (AES-GCM) with a key derived from that
+--                    method. A journal is private exactly when it has a
+--                    recovery key.
+--   journal_entries  the entries, each in one of two forms. Plain: `preview`
+--                    (for the list) and `body` (for the editor) as JSON.
+--                    Encrypted: the same two parts as ciphertexts. The prompt
+--                    or Inspo idea an entry answers is inside the parts too,
+--                    and the app hands it to the editor in the URL fragment,
+--                    which never reaches the server. What the database learns
+--                    about an encrypted entry: when it was written and roughly
+--                    how long it is.
+--
+-- Making a journal private encrypts its plain entries in the browser, one at a
+-- time; a trigger refuses plain writes from then on.
 --
 -- Binary values are stored as base64 text. Nothing here can decrypt anything;
 -- the checks only keep the shapes honest.
@@ -71,17 +81,37 @@ create table public.journal_entries (
   -- associated data), so it must be known before the entry is encrypted.
   id uuid primary key,
   user_id uuid not null default auth.uid(),
-  preview_ciphertext text not null,
-  preview_iv text not null,
-  body_ciphertext text not null,
-  body_iv text not null,
+  -- Plain form (standard journal).
+  preview jsonb,
+  body jsonb,
+  -- Encrypted form (private journal).
+  preview_ciphertext text,
+  preview_iv text,
+  body_ciphertext text,
+  body_iv text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint fk_journal_entries_users foreign key (user_id)
     references auth.users (id) on delete cascade,
+  -- Every entry is wholly plain or wholly encrypted: never both, never neither.
+  constraint journal_entries_one_form check (
+    (
+      preview is not null and body is not null
+      and preview_ciphertext is null and preview_iv is null
+      and body_ciphertext is null and body_iv is null
+    ) or (
+      preview is null and body is null
+      and preview_ciphertext is not null and preview_iv is not null
+      and body_ciphertext is not null and body_iv is not null
+    )
+  ),
+  constraint journal_entries_preview_shape check (jsonb_typeof(preview) = 'object'),
+  constraint journal_entries_body_shape check (jsonb_typeof(body) = 'object'),
+  -- A copied prompt (600 characters at most) plus a 240-character excerpt, even in 4-byte characters.
+  constraint journal_entries_preview_size check (octet_length(preview::text) <= 8000),
+  constraint journal_entries_body_size check (octet_length(body::text) <= 1500000),
   constraint journal_entries_preview_iv_format check (preview_iv ~ '^[A-Za-z0-9+/]{16}$'),
   constraint journal_entries_body_iv_format check (body_iv ~ '^[A-Za-z0-9+/]{16}$'),
-  -- A copied prompt (600 characters at most) plus a 240-character excerpt, even in 4-byte characters.
   constraint journal_entries_preview_length check (char_length(preview_ciphertext) between 24 and 8000),
   -- About 1.5 MB of encrypted Tiptap JSON: far beyond any real entry.
   constraint journal_entries_body_length check (char_length(body_ciphertext) between 24 and 2000000)
@@ -142,9 +172,9 @@ grant update (wrapped_key, iv, salt, kdf_params, label)
 
 revoke all on public.journal_entries from anon, authenticated;
 grant select, delete on public.journal_entries to authenticated;
-grant insert (id, preview_ciphertext, preview_iv, body_ciphertext, body_iv)
+grant insert (id, preview, body, preview_ciphertext, preview_iv, body_ciphertext, body_iv)
   on public.journal_entries to authenticated;
-grant update (preview_ciphertext, preview_iv, body_ciphertext, body_iv)
+grant update (preview, body, preview_ciphertext, preview_iv, body_ciphertext, body_iv)
   on public.journal_entries to authenticated;
 
 -- Triggers --------------------------------------------------------------------
@@ -227,11 +257,50 @@ create trigger journal_entries_enforce_limits
   before insert on public.journal_entries
   for each row execute function public.enforce_journal_entry_limits();
 
+-- An entry's form follows the journal's mode: plain while it's standard,
+-- encrypted once it's private (it has a recovery key). This is what stops a
+-- tab still open from before the journal was made private from saving
+-- readable text, and an encrypted entry from outliving its journal's keys.
+-- IN409 tells the app the journal changed since the page loaded. Runs as the
+-- caller, so the query only ever sees the caller's own keys.
+create function public.enforce_journal_entry_form()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  is_private boolean;
+begin
+  select exists (
+    select 1
+    from public.journal_keys
+    where user_id = new.user_id and kind = 'recovery'
+  ) into is_private;
+
+  if is_private and new.body is not null then
+    raise exception 'The journal is private: entries must be encrypted'
+      using errcode = 'IN409';
+  end if;
+
+  if not is_private and new.body_ciphertext is not null then
+    raise exception 'The journal has no keys to encrypt entries with'
+      using errcode = 'IN409';
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger journal_entries_enforce_form
+  before insert or update on public.journal_entries
+  for each row execute function public.enforce_journal_entry_form();
+
 -- Reset ------------------------------------------------------------------------
--- A user who lost every way to unlock (recovery key included) can't read their
--- entries, and nobody else can either. This lets them start over: it deletes
--- their entries and keys, recovery key included, which the delete policy alone
--- doesn't allow. SECURITY DEFINER for that one reason; it only ever touches the
+-- A user who lost every way to unlock a private journal (recovery key
+-- included) can't read their entries, and nobody else can either. This lets
+-- them start over with an empty, standard journal: it deletes their entries
+-- and keys, recovery key included, which the delete policy alone doesn't
+-- allow. SECURITY DEFINER for that one reason; it only ever touches the
 -- caller's own rows.
 create function public.reset_journal()
 returns void

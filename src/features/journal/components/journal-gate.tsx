@@ -4,32 +4,39 @@ import { useMemo, type ReactElement, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { useJournalKey } from "../hooks/use-journal-key";
-import type { JournalKeySlotInterface } from "../types/journal";
+import type {
+  JournalAccessInterface,
+  JournalKeySlotInterface,
+} from "../types/journal";
+import { JournalAccessContext } from "./journal-access-context";
 import { JournalResetDialog } from "./journal-reset-dialog";
-import { JournalSetup } from "./journal-setup";
 import { JournalUnlock, type UnlockMethod } from "./journal-unlock";
-import { UnlockedJournalContext } from "./unlocked-journal-context";
 
 interface JournalGateProps {
   userId: string;
-  email: string | null;
   slots: JournalKeySlotInterface[];
   children: ReactNode;
 }
 
-/** Renders its children only once the journal is set up and unlocked in this tab. */
+/**
+ * Renders its children once the journal can be read: straight away for a
+ * standard journal, after unlocking in this tab for a private one.
+ */
 function JournalGate({
   userId,
-  email,
   slots,
   children,
 }: JournalGateProps): ReactElement {
+  // A journal is private exactly when it has a recovery key: every private journal is created with one.
   const vaultId = slots.find((slot) => slot.kind === "recovery")?.id ?? null;
   const { key, unlock } = useJournalKey({ userId, vaultId });
-  const unlocked = useMemo(
-    () => (key === null || vaultId === null ? null : { userId, vaultId, key }),
-    [userId, vaultId, key],
-  );
+  const access = useMemo((): JournalAccessInterface | null => {
+    if (vaultId === null) {
+      return { mode: "standard", userId };
+    }
+
+    return key === null ? null : { mode: "private", userId, vaultId, key };
+  }, [userId, vaultId, key]);
 
   async function handleUnlocked(
     keyBytes: Uint8Array<ArrayBuffer>,
@@ -49,12 +56,7 @@ function JournalGate({
     }
   }
 
-  // No recovery slot means no journal yet: every journal is created with one.
-  if (vaultId === null) {
-    return <JournalSetup userId={userId} email={email} />;
-  }
-
-  if (unlocked === null) {
+  if (access === null) {
     return (
       <JournalUnlock
         userId={userId}
@@ -65,9 +67,7 @@ function JournalGate({
     );
   }
 
-  return (
-    <UnlockedJournalContext value={unlocked}>{children}</UnlockedJournalContext>
-  );
+  return <JournalAccessContext value={access}>{children}</JournalAccessContext>;
 }
 
 export { JournalGate };

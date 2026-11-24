@@ -6,17 +6,17 @@ import type { ReactElement } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 
-import { useDecryptedPreviews } from "../hooks/use-decrypted-previews";
-import type { EncryptedJournalEntryInterface } from "../types/journal";
+import { useEntryPreviews } from "../hooks/use-entry-previews";
+import type { StoredJournalEntryInterface } from "../types/journal";
 import { formatEntryDay, formatEntryTime } from "../utils/journal-date";
 import { JournalSourceQuote } from "./journal-source-quote";
 
 interface JournalEntryListProps {
-  entries: EncryptedJournalEntryInterface[];
+  entries: StoredJournalEntryInterface[];
 }
 
 function JournalEntryList({ entries }: JournalEntryListProps): ReactElement {
-  const items = useDecryptedPreviews(entries);
+  const items = useEntryPreviews(entries);
 
   if (entries.length === 0) {
     return <JournalEmptyState />;
@@ -52,7 +52,7 @@ function JournalEntryList({ entries }: JournalEntryListProps): ReactElement {
             ) : null}
             {item.preview === null ? (
               <p className="text-sm text-red-600">
-                This entry couldn&apos;t be decrypted.
+                This entry couldn&apos;t be read.
               </p>
             ) : (
               <p className="line-clamp-3 text-slate-700">
@@ -125,11 +125,7 @@ function JournalEntryListSkeleton({
   count,
 }: JournalEntryListSkeletonProps): ReactElement {
   return (
-    <div
-      className="flex flex-col gap-3"
-      aria-busy
-      aria-label="Decrypting entries"
-    >
+    <div className="flex flex-col gap-3" aria-busy aria-label="Loading entries">
       {Array.from({ length: Math.min(count, 3) }, (_, index) => (
         <div
           key={index}

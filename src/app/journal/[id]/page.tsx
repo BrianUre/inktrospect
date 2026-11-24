@@ -7,7 +7,7 @@ import { JournalSkeleton } from "@/features/journal/components/journal-skeleton"
 import { JournalSiteHeader } from "../journal-site-header";
 
 export const metadata: Metadata = {
-  // The entry's own words are encrypted; the tab can't name it, and shouldn't.
+  // A private entry's words are encrypted, so the tab can't name it; a standard one's shouldn't show up in a tab either.
   title: "Journal entry — Inktrospect",
 };
 

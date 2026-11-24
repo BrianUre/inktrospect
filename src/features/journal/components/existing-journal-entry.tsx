@@ -2,31 +2,31 @@
 
 import type { ReactElement } from "react";
 
-import { useDecryptedEntry } from "../hooks/use-decrypted-entry";
-import type { EncryptedJournalEntryBodyInterface } from "../types/journal";
+import { useEntryBody } from "../hooks/use-entry-body";
+import type { StoredJournalEntryWithBodyInterface } from "../types/journal";
 import { JournalEditorSkeleton } from "./journal-editor";
 import { JournalEntryView } from "./journal-entry-view";
 
 interface ExistingJournalEntryProps {
-  entry: EncryptedJournalEntryBodyInterface;
+  entry: StoredJournalEntryWithBodyInterface;
 }
 
 function ExistingJournalEntry({
   entry,
 }: ExistingJournalEntryProps): ReactElement {
-  const decrypted = useDecryptedEntry(entry);
+  const body = useEntryBody(entry);
 
-  if (decrypted.status === "decrypting") {
+  if (body.status === "reading") {
     return <JournalEditorSkeleton />;
   }
 
-  if (decrypted.status === "failed") {
+  if (body.status === "failed") {
     return (
       <p
         className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700"
         role="alert"
       >
-        {decrypted.message}
+        {body.message}
       </p>
     );
   }
@@ -34,8 +34,8 @@ function ExistingJournalEntry({
   return (
     <JournalEntryView
       entryId={entry.id}
-      source={decrypted.body.source}
-      initialDocument={decrypted.body.document}
+      source={body.body.source}
+      initialDocument={body.body.document}
       createdAt={entry.createdAt}
       isPersisted
     />

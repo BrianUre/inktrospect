@@ -5,13 +5,13 @@ import { toast } from "sonner";
 
 import { createJournalEntry } from "../actions/create-journal-entry";
 import { updateJournalEntry } from "../actions/update-journal-entry";
-import { encryptJournalEntry } from "../crypto/entry-cipher";
+import { prepareEntryWrite } from "../crypto/entry-codec";
 import type { JournalDocument, JournalEntrySource } from "../types/journal";
 import { extractDocumentText } from "../utils/journal-document-text";
-import { BODY_CIPHERTEXT_MAX_LENGTH } from "../utils/journal-input";
-import { useUnlockedJournal } from "./use-unlocked-journal";
+import { isJournalEntryWriteTooLarge } from "../utils/journal-input";
+import { useJournalAccess } from "./use-journal-access";
 
-/** How long typing has to pause before an entry is encrypted and saved. */
+/** How long typing has to pause before an entry is saved (and, in a private journal, encrypted first). */
 const AUTOSAVE_DELAY_MS = 1200;
 
 type SaveStatus = "idle" | "unsaved" | "saving" | "saved" | "error";
@@ -35,7 +35,8 @@ interface UseJournalAutosaveInterface {
 }
 
 /**
- * Encrypts and saves the entry a moment after typing stops. Saves never
+ * Saves the entry a moment after typing stops: plain in a standard journal,
+ * encrypted in a private one. Saves never
  * overlap: changes made while one is in flight are saved right after it.
  * A new entry isn't created until it has some text.
  */
@@ -45,7 +46,7 @@ function useJournalAutosave({
   isPersisted,
   onCreated,
 }: UseJournalAutosaveOptions): UseJournalAutosaveInterface {
-  const { userId, key } = useUnlockedJournal();
+  const access = useJournalAccess();
   const [status, setStatus] = useState<SaveStatus>(
     isPersisted ? "saved" : "idle",
   );
@@ -70,15 +71,14 @@ function useJournalAutosave({
       }
 
       setStatus("saving");
-      const ciphertext = await encryptJournalEntry({
-        key,
-        userId,
+      const input = await prepareEntryWrite({
+        access,
         entryId,
         source,
         document,
       });
 
-      if (ciphertext.bodyCiphertext.length > BODY_CIPHERTEXT_MAX_LENGTH) {
+      if (isJournalEntryWriteTooLarge(input)) {
         pendingDocumentRef.current ??= document;
         setStatus("error");
         toast.error(
@@ -87,7 +87,6 @@ function useJournalAutosave({
         return false;
       }
 
-      const input = { id: entryId, ...ciphertext };
       let result: Awaited<ReturnType<typeof updateJournalEntry>>;
 
       try {
@@ -122,7 +121,7 @@ function useJournalAutosave({
 
       return true;
     },
-    [entryId, key, source, userId],
+    [access, entryId, source],
   );
 
   const save = useCallback(async (): Promise<void> => {

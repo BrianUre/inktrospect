@@ -33,7 +33,7 @@ async function JournalNewBoard({
   }
 
   return (
-    <JournalGate userId={owner.userId} email={owner.email} slots={keys.value}>
+    <JournalGate userId={owner.userId} slots={keys.value}>
       <NewJournalEntry markIdeaDone={markIdeaDone} />
     </JournalGate>
   );

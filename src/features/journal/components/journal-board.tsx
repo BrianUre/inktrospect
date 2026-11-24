@@ -34,7 +34,7 @@ async function JournalBoard(): Promise<ReactElement> {
   }
 
   return (
-    <JournalGate userId={owner.userId} email={owner.email} slots={keys.value}>
+    <JournalGate userId={owner.userId} slots={keys.value}>
       <JournalHome
         email={owner.email}
         slots={keys.value}

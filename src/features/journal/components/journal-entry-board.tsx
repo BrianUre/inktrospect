@@ -51,7 +51,7 @@ async function JournalEntryBoard({
   }
 
   return (
-    <JournalGate userId={owner.userId} email={owner.email} slots={keys.value}>
+    <JournalGate userId={owner.userId} slots={keys.value}>
       <ExistingJournalEntry key={entry.value.id} entry={entry.value} />
     </JournalGate>
   );

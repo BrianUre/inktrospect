@@ -9,7 +9,7 @@ interface JournalPreviewProps {
   returnPath: string;
 }
 
-/** What a visitor sees: what the journal is, why it's private, and a way in. */
+/** What a visitor sees: what the journal is, how it can be private, and a way in. */
 function JournalPreview({ returnPath }: JournalPreviewProps): ReactElement {
   const signInHref = `/sign-in?${new URLSearchParams({ next: returnPath }).toString()}`;
 
@@ -22,9 +22,9 @@ function JournalPreview({ returnPath }: JournalPreviewProps): ReactElement {
         <LockKeyhole className="size-6" aria-hidden />
       </span>
       <p className="text-slate-600">
-        Answer a prompt, write about an Inspo idea, or just write. Your entries
-        are encrypted on your device before they&apos;re saved, so only you can
-        ever read them. Not us, and not anyone with access to our servers.
+        Answer a prompt, write about an Inspo idea, or just write. When you
+        want, make your journal private: entries are then encrypted on your
+        device before they&apos;re saved, so only you can ever read them.
       </p>
       <Link
         href={signInHref}

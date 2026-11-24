@@ -27,14 +27,25 @@ type SetupStep = "choose" | "passphrase" | "recovery";
 interface JournalSetupProps {
   userId: string;
   email: string | null;
+  /** How many entries are already written, to say they'll be encrypted too. */
+  entryCount: number;
+  onCancel: () => void;
+  onDone: () => void;
 }
 
 /**
- * First visit: makes the journal key in the browser, protects it with a
- * passkey or a passphrase, shows the recovery key, and only then saves the
- * wrapped copies. Leaving before the end saves nothing.
+ * Makes a standard journal private: makes the journal key in the browser,
+ * protects it with a passkey or a passphrase, shows the recovery key, and
+ * only then saves the wrapped copies. Leaving before the end saves nothing.
+ * The entries already written are encrypted afterwards, by `JournalHome`.
  */
-function JournalSetup({ userId, email }: JournalSetupProps): ReactElement {
+function JournalSetup({
+  userId,
+  email,
+  entryCount,
+  onCancel,
+  onDone,
+}: JournalSetupProps): ReactElement {
   const isPasskeySupported = usePasskeySupport();
   const { unlock } = useJournalKey({ userId, vaultId: null });
   const [step, setStep] = useState<SetupStep>("choose");
@@ -134,7 +145,8 @@ function JournalSetup({ userId, email }: JournalSetupProps): ReactElement {
       keyBytes: journalKeyBytes,
     });
     journalKeyRef.current = null;
-    toast.success("Your journal is ready");
+    toast.success("Your journal is private");
+    onDone();
   }
 
   if (step === "recovery" && recoveryKey !== null) {
@@ -149,15 +161,17 @@ function JournalSetup({ userId, email }: JournalSetupProps): ReactElement {
           isConfirmed={isRecoveryConfirmed}
           onConfirmedChange={setIsRecoveryConfirmed}
         />
-        <Button
-          onClick={handleFinish}
-          disabled={!isRecoveryConfirmed}
-          isLoading={isWorking}
-          className="self-start"
-          data-testid="journal-setup-finish"
-        >
-          Open my journal
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            onClick={handleFinish}
+            disabled={!isRecoveryConfirmed}
+            isLoading={isWorking}
+            data-testid="journal-setup-finish"
+          >
+            Make my journal private
+          </Button>
+          <CancelButton onClick={onCancel} isDisabled={isWorking} />
+        </div>
       </SetupCard>
     );
   }
@@ -178,8 +192,8 @@ function JournalSetup({ userId, email }: JournalSetupProps): ReactElement {
   return (
     <SetupCard
       icon={<LockKeyhole className="size-6" aria-hidden />}
-      title="Your journal is private"
-      description="Entries are encrypted on this device before they're saved. Only you can read them: not us, and not anyone with access to our servers. Choose how you'll unlock it."
+      title="Make your journal private"
+      description="Entries will be encrypted on this device before they're saved. Only you can read them: not us, and not anyone with access to our servers. You'll unlock your journal with a passkey or a passphrase, and keep a recovery key in case you lose them. Lose all of them and nobody can recover your entries."
     >
       <div className="flex flex-col items-start gap-3">
         {isPasskeySupported === true ? (
@@ -210,6 +224,13 @@ function JournalSetup({ userId, email }: JournalSetupProps): ReactElement {
           syncs to your other devices through your password manager.
         </p>
       ) : null}
+      {entryCount > 0 ? (
+        <p className="text-sm text-slate-500">
+          The {entryCount === 1 ? "entry" : `${entryCount} entries`} you already
+          wrote will be encrypted too.
+        </p>
+      ) : null}
+      <CancelButton onClick={onCancel} isDisabled={isWorking} />
     </SetupCard>
   );
 }
@@ -253,6 +274,28 @@ function BackButton({ onClick }: BackButtonProps): ReactElement {
     <Button variant="ghost" size="sm" onClick={onClick} className="self-start">
       <ArrowLeft className="size-4" aria-hidden />
       Back
+    </Button>
+  );
+}
+
+interface CancelButtonProps extends BackButtonProps {
+  isDisabled?: boolean;
+}
+
+function CancelButton({
+  onClick,
+  isDisabled = false,
+}: CancelButtonProps): ReactElement {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={onClick}
+      disabled={isDisabled}
+      className="self-start"
+      data-testid="journal-setup-cancel"
+    >
+      Cancel
     </Button>
   );
 }

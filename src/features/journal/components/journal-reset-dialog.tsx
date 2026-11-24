@@ -38,7 +38,7 @@ function JournalResetDialog(): ReactElement {
     }
 
     setIsOpen(false);
-    toast.success("Your journal was erased. You can set up a new one.");
+    toast.success("Your journal was erased. You can start writing again.");
   }
 
   return (
@@ -60,7 +60,7 @@ function JournalResetDialog(): ReactElement {
           <AlertDialogDescription>
             Without your passkey, passphrase or recovery key, nobody can read
             your entries, us included. Erasing deletes every entry for good and
-            lets you start a new journal.
+            lets you start again with an empty journal.
           </AlertDialogDescription>
         </div>
         <div className="flex flex-col gap-1.5">

@@ -4,20 +4,26 @@ import { createClient } from "@/lib/supabase/server";
 import { ok } from "@/types/result";
 
 import { getJournalOwner } from "../api/get-journal-owner";
-import { NotSignedInError } from "../types/errors";
+import { isCurrentJournal } from "../api/is-current-journal";
+import { JournalChangedError, NotSignedInError } from "../types/errors";
 import type { JournalActionResult } from "../types/journal";
 import { toJournalActionFailure } from "../utils/journal-action-failure";
-import { parseJournalEntryInput } from "../utils/journal-input";
+import { toJournalEntryColumns } from "../utils/journal-entry-columns";
+import { parseJournalEntryWrite } from "../utils/journal-input";
 import { toJournalWriteFailure } from "../utils/journal-write-failure";
 
 /** PostgreSQL's unique violation: an entry with this id already exists. */
 const UNIQUE_VIOLATION_CODE = "23505";
 
-/** Saves a new entry. The browser picks the id, because the ciphertext is bound to it. */
+/**
+ * Saves a new entry, plain or encrypted (the database refuses the form the
+ * journal's mode doesn't allow). The browser picks the id, because an
+ * encrypted entry's ciphertext is bound to it.
+ */
 async function createJournalEntry(
   raw: unknown,
 ): Promise<JournalActionResult<{ updatedAt: string }>> {
-  const input = parseJournalEntryInput(raw);
+  const input = parseJournalEntryWrite(raw);
 
   if (!input.ok) {
     return toJournalActionFailure(input.error);
@@ -30,16 +36,19 @@ async function createJournalEntry(
     return toJournalActionFailure(new NotSignedInError());
   }
 
+  if (
+    input.value.form === "encrypted" &&
+    !(await isCurrentJournal(supabase, input.value.vaultId))
+  ) {
+    return toJournalActionFailure(new JournalChangedError());
+  }
+
+  const columns = toJournalEntryColumns(input.value);
+
   // `user_id` defaults to the caller in the database; RLS checks it on insert.
   const { data, error } = await supabase
     .from("journal_entries")
-    .insert({
-      id: input.value.id,
-      preview_ciphertext: input.value.previewCiphertext,
-      preview_iv: input.value.previewIv,
-      body_ciphertext: input.value.bodyCiphertext,
-      body_iv: input.value.bodyIv,
-    })
+    .insert({ id: input.value.id, ...columns })
     .select("updated_at")
     .single();
 
@@ -48,12 +57,7 @@ async function createJournalEntry(
   if (error?.code === UNIQUE_VIOLATION_CODE) {
     const { data: updated, error: updateError } = await supabase
       .from("journal_entries")
-      .update({
-        preview_ciphertext: input.value.previewCiphertext,
-        preview_iv: input.value.previewIv,
-        body_ciphertext: input.value.bodyCiphertext,
-        body_iv: input.value.bodyIv,
-      })
+      .update(columns)
       .eq("id", input.value.id)
       .select("updated_at")
       .single();

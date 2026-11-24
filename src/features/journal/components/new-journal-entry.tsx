@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleCheck } from "lucide-react";
-import { useState, type ReactElement } from "react";
+import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,20 @@ interface NewJournalEntryProps {
 /** A blank entry, answering whatever the address's fragment names. */
 function NewJournalEntry({ markIdeaDone }: NewJournalEntryProps): ReactElement {
   const sourceState = useNewEntrySource();
+  // Next.js keeps this page alive (hidden) after navigating away, state and
+  // all. Once the entry is saved it's finished as a *new* entry: the next
+  // visit must start a fresh one, not keep writing over it.
+  const [draftNumber, setDraftNumber] = useState(0);
+  const isSavedRef = useRef(false);
+
+  useLayoutEffect(() => {
+    return () => {
+      if (isSavedRef.current) {
+        isSavedRef.current = false;
+        setDraftNumber((number) => number + 1);
+      }
+    };
+  }, []);
 
   if (!sourceState.isResolved) {
     return <JournalEditorSkeleton />;
@@ -28,8 +42,12 @@ function NewJournalEntry({ markIdeaDone }: NewJournalEntryProps): ReactElement {
 
   return (
     <NewJournalEntryEditor
+      key={draftNumber}
       source={sourceState.source}
       markIdeaDone={markIdeaDone}
+      onSaved={() => {
+        isSavedRef.current = true;
+      }}
     />
   );
 }
@@ -37,12 +55,15 @@ function NewJournalEntry({ markIdeaDone }: NewJournalEntryProps): ReactElement {
 interface NewJournalEntryEditorProps {
   source: JournalEntrySource | null;
   markIdeaDone: MarkIdeaDone | null;
+  /** Called once the entry exists on the server. */
+  onSaved: () => void;
 }
 
 /** Its id is made here, because the ciphertext is bound to it before it's ever saved. */
 function NewJournalEntryEditor({
   source,
   markIdeaDone,
+  onSaved,
 }: NewJournalEntryEditorProps): ReactElement {
   const [entryId] = useState(() => crypto.randomUUID());
   const [createdAt] = useState(() => new Date().toISOString());
@@ -53,6 +74,7 @@ function NewJournalEntryEditor({
   // Once saved, the address becomes the entry's own, so reloading opens it
   // instead of a new one. The fragment stays: it's what this entry answers.
   function handleCreated(): void {
+    onSaved();
     window.history.replaceState(
       null,
       "",

@@ -11,8 +11,9 @@ Spanish or French. The prompts page is public; visitors can sign in with Google 
 account and edit their profile. Signed-in users also get **Inspo**: a private backlog of ideas
 to journal about, captured during the week and ticked off once written about. And they get the
 **Journal**: entries written in a rich text editor, in answer to a prompt, an Inspo idea or
-nothing at all, **end-to-end encrypted** so that nobody but the user (not even the database
-owner) can read them.
+nothing at all. A journal starts out **standard** (stored plain, private to the user under
+RLS, no setup); the user can make it **private**, which **end-to-end encrypts** it so that
+nobody but the user (not even the database owner) can read it.
 
 **Read [DOCS.md](DOCS.md) before changing anything.** It indexes the engineering standards,
 skill docs and vendor references this project follows.
@@ -33,7 +34,8 @@ skill docs and vendor references this project follows.
   (`get_random_prompts`, `get_daily_prompt`, `get_popular_tags`, `get_categories`, `prompt_card`),
   plus `profiles` (one row per auth user, created by the `handle_new_user` trigger) and
   `inspo_ideas` (per-user ideas, insert rate limit in `enforce_inspo_idea_limits`), and the
-  journal's `journal_keys` / `journal_entries` (ciphertext only, see the migration header) with
+  journal's `journal_keys` / `journal_entries` (each entry plain or ciphertext, see the
+  migration header; the `enforce_journal_entry_form` trigger ties the form to the mode) with
   `reset_journal()`
 - `supabase/seed.sql`: local seed data: the official Journalink prompt set (5 categories, 283 prompts × 3 languages,
   original ids kept, no tags yet)
@@ -46,20 +48,25 @@ skill docs and vendor references this project follows.
   (`api/get-account.ts`, `actions/` for sign-in/out and profile updates)
 - `src/features/inspo/`: the Inspo backlog at `/inspo` (`api/` reads, `actions/` for
   create/update/complete/reopen/delete); visitors see a preview with a sign-in link
-- `src/features/journal/`: the encrypted journal at `/journal`, `/journal/new` and
-  `/journal/[id]`
-  - `crypto/`: everything that touches keys or plaintext, browser-side only (Web Crypto
-    AES-256-GCM, Argon2id via `hash-wasm`, WebAuthn PRF for passkeys)
-  - `api/` reads and `actions/` writes see ciphertext only; `utils/` holds the pure parts
-    (entry payload, input shapes, recovery key format)
+- `src/features/journal/`: the journal at `/journal`, `/journal/new` and `/journal/[id]`
+  - `crypto/`: browser-side only. Web Crypto AES-256-GCM, Argon2id via `hash-wasm`, WebAuthn
+    PRF for passkeys, and `entry-codec.ts`, which reads either entry form and writes the one
+    the journal's mode calls for
+  - `api/` reads and `actions/` writes (plain JSON or ciphertext, never decrypting);
+    `utils/` holds the pure parts (entry payload, input shapes, column mapping, recovery key
+    format)
   - `components/journal-key-provider.tsx`: holds the unlocked key in memory, mounted in the
-    root layout so it survives client navigation; `journal-gate.tsx` shows setup / unlock /
-    the content
+    root layout so it survives client navigation; `journal-gate.tsx` provides the open
+    journal (`useJournalAccess()`: standard, or private and unlocked) or shows the unlock
+    screen; `journal-home.tsx` offers "Make it private" (`journal-setup.tsx`) and, once
+    private, encrypts leftover plain entries (`use-encrypt-plain-entries.ts`)
   - Tiptap (`@tiptap/react`, StarterKit) is the editor
 - Prompts and Inspo open `/journal/new#prompt=&lang=&text=` / `#inspo=&text=`. The URL
   **fragment** carries the source because it never reaches the server; the journal reads it
   in the browser. `src/app/journal/new/page.tsx` wires in `completeInspoIdea` so the journal
-  can offer "mark the idea as done" without importing Inspo
+  can offer "mark the idea as done" without importing Inspo. Cache Components keeps visited
+  routes alive (hidden, state intact), so `new-journal-entry.tsx` starts a fresh draft once a
+  saved new entry's page is hidden; otherwise the next new entry would reuse its id
 - `src/proxy.ts`: refreshes the Supabase session cookie on every request
 - `src/app/auth/callback/route.ts`: exchanges the OAuth code for a session
 - `src/types/database.ts`: generated; regenerate with `npm run db:types`, never edit by hand
@@ -83,7 +90,15 @@ skill docs and vendor references this project follows.
 - **Filter state is in the URL** (`?lang=&category=&tag=`); changing it re-renders the page on
   the server, and the deck resets via its `key`.
 - `api/` holds read functions; `actions/` holds Server Actions (mutations).
-- **The journal is end-to-end encrypted. Never decrypt on the server.** A random 256-bit
+- **A journal is standard until the user makes it private** (exactly when it has a recovery
+  key). Standard entries are plain JSON (`preview`, `body`) under RLS, readable by whoever runs
+  the database, and the UI says so. Making it private saves the key slots, then the browser
+  encrypts each plain entry and swaps it in with `convertJournalEntry` (only if still plain);
+  stopping halfway is safe, and the rest are encrypted the next time the journal is open. A
+  trigger refuses plain writes to a private journal and encrypted ones to a standard journal
+  (`IN409` / `JOURNAL_CHANGED`), so a tab left open can't undo it. There's no way back from
+  private to standard (only `reset_journal()`, which erases everything).
+- **A private journal is end-to-end encrypted. Never decrypt on the server.** A random 256-bit
   journal key is made in the browser at setup and never leaves it unwrapped. `journal_keys`
   stores it wrapped (AES-GCM) once per unlock method: the recovery key (160 random bits, HKDF;
   always present, replaceable, never deletable), an optional passphrase (Argon2id, 64 MiB,
@@ -94,9 +109,9 @@ skill docs and vendor references this project follows.
   copied _inside_ the ciphertext, so the server only learns timestamps and sizes. Changing unlock methods re-asks for an
   existing one, because the session key is non-extractable. The unlocked key is tied to its
   journal by the recovery slot's id (the "vault id": kept when the recovery key is replaced,
-  new after a reset); key changes send it and the server refuses a stale one (`IN409` /
-  `JOURNAL_CHANGED`). Sign-out ends with a full page load so no key survives in memory. Losing every method means the
-  entries are gone; `reset_journal()` lets the user start over. Passkeys need a secure context:
+  new after a reset); key changes and encrypted entry writes send it and the server refuses a
+  stale one (`IN409` / `JOURNAL_CHANGED`). Sign-out ends with a full page load so no key survives in memory. Losing every method means the
+  entries are gone; `reset_journal()` lets the user start over with an empty standard journal. Passkeys need a secure context:
   over `npm run dev:lan` (plain http on a LAN IP) only the passphrase and recovery key work.
 
 ## Roadmap (not built yet)

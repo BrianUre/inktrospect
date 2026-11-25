@@ -46,8 +46,8 @@ function CommunityVoteButton({
     return (
       <span
         className="inline-flex h-8 items-center gap-1 px-3 text-sm font-medium text-slate-500"
-        aria-label={countLabel}
-        title={countLabel}
+        aria-label={`${countLabel}. ${copy.cannotUpvoteOwn}`}
+        title={copy.cannotUpvoteOwn}
         data-testid="community-vote"
       >
         {content}

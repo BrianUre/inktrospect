@@ -8,7 +8,7 @@ import { usePromptFilters } from "../hooks/use-prompt-filters";
 import type { CollectionSlug } from "../types/prompt";
 import { getCommunityCopy } from "../utils/community-copy";
 
-/** Switches the prompts page between our prompts (a deck) and the community's (a list). */
+/** Switches the prompts page between our deck and the community's. */
 function CollectionSwitch(): ReactElement {
   const { filters, setFilters, isPending } = usePromptFilters();
   const copy = getCommunityCopy(filters.lang);
@@ -18,8 +18,8 @@ function CollectionSwitch(): ReactElement {
   ];
 
   async function handleSelect(collection: CollectionSlug): Promise<void> {
-    // Tags and sorting belong to one view each; the category carries over.
-    await setFilters({ collection, tag: null, sort: null });
+    // Tags belong to our prompts only; the category carries over.
+    await setFilters({ collection, tag: null });
   }
 
   return (

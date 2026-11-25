@@ -5,14 +5,18 @@ import { ok } from "@/types/result";
 
 import { getSignedInUserId } from "../api/get-signed-in-user-id";
 import { NotSignedInError } from "../types/errors";
-import type { CommunityActionResult, Language } from "../types/prompt";
+import type {
+  CommunityActionResult,
+  CommunityPromptInputInterface,
+} from "../types/prompt";
 import { toCommunityActionFailure } from "../utils/community-action-failure";
 import { parseCommunityPromptInput } from "../utils/community-prompt-input";
 import { toCommunityWriteFailure } from "../utils/community-write-failure";
 
 interface SubmittedPromptInterface {
   id: number;
-  language: Language;
+  /** What was stored, so the deck can deal the new prompt without reloading. */
+  input: CommunityPromptInputInterface;
 }
 
 /** Shares a prompt with the community. It goes live at once, in the language it was written in. */
@@ -49,7 +53,8 @@ async function submitCommunityPrompt(
     return toCommunityActionFailure(toCommunityWriteFailure(error));
   }
 
-  return ok({ id: data, language: input.value.language });
+  return ok({ id: data, input: input.value });
 }
 
 export { submitCommunityPrompt };
+export type { SubmittedPromptInterface };

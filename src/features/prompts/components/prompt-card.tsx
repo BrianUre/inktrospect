@@ -1,63 +1,62 @@
-import { Sparkles } from "lucide-react";
-import type { ReactElement } from "react";
-
-// Unused while tags are hidden.
-// import { Chip } from "@/components/ui/chip";
+import type { LucideIcon } from "lucide-react";
+import type { ReactElement, ReactNode } from "react";
 
 import type { PromptInterface } from "../types/prompt";
 
+interface PromptBadgeProps {
+  icon: LucideIcon;
+  children: ReactNode;
+  testId?: string;
+}
+
+/** A small pill above the prompt saying what kind of prompt this is. */
+function PromptBadge({
+  icon: Icon,
+  children,
+  testId,
+}: PromptBadgeProps): ReactElement {
+  return (
+    <span
+      className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/80 px-3 py-1 text-xs font-medium tracking-wide text-slate-600 uppercase shadow-sm"
+      data-testid={testId}
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      <span className="truncate">{children}</span>
+    </span>
+  );
+}
+
 interface PromptCardProps {
   prompt: PromptInterface;
-  isDailyPrompt: boolean;
-  dailyPromptLabel: string;
-  selectedTagId: number | null;
-  onTagSelect: (tagId: number) => void;
+  /** Shown above the prompt, e.g. "Prompt of the day". */
+  badge?: ReactNode;
+  /** Shown below the prompt, e.g. the community controls. */
+  children?: ReactNode;
 }
 
 function PromptCard({
   prompt,
-  isDailyPrompt,
-  dailyPromptLabel,
-  // Unused while tags are hidden.
-  // selectedTagId,
-  // onTagSelect,
+  badge,
+  children,
 }: PromptCardProps): ReactElement {
   return (
     <article
       className="flex flex-col items-center gap-6 text-center"
       data-testid="prompt-card"
+      data-prompt-id={prompt.id}
     >
-      {isDailyPrompt ? (
-        <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-3 py-1 text-xs font-medium tracking-wide text-slate-600 uppercase shadow-sm">
-          <Sparkles className="size-4" aria-hidden />
-          {dailyPromptLabel}
-        </span>
-      ) : null}
+      {badge}
 
-      <p className="font-display text-2xl leading-snug text-balance text-slate-900 md:text-4xl">
+      <p className="font-display text-2xl leading-snug text-balance break-words text-slate-900 md:text-4xl">
         {prompt.content}
       </p>
 
-      {/* Tags hidden for now.
-      {prompt.tags.length > 0 ? (
-        <ul className="flex flex-wrap justify-center gap-2">
-          {prompt.tags.map((tag) => (
-            <li key={tag.id}>
-              <Chip
-                isSelected={selectedTagId === tag.id}
-                onClick={() => onTagSelect(tag.id)}
-                // Dragging the card shouldn't start from a tag tap.
-                onPointerDownCapture={(event) => event.stopPropagation()}
-              >
-                #{tag.name}
-              </Chip>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      */}
+      {/* Tags are hidden for now. When they return they go here as chips, stopping pointerdown
+          propagation so a tap on a chip doesn't start dragging the card. */}
+
+      {children}
     </article>
   );
 }
 
-export { PromptCard };
+export { PromptBadge, PromptCard };

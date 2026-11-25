@@ -19,7 +19,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/utils/cn";
 
-import { submitCommunityPrompt } from "../actions/submit-community-prompt";
+import {
+  submitCommunityPrompt,
+  type SubmittedPromptInterface,
+} from "../actions/submit-community-prompt";
 import type { CommunityFieldErrorCode } from "../types/errors";
 import type {
   CategoryInterface,
@@ -40,7 +43,7 @@ interface CommunityShareFormProps {
   defaultCategoryId: number | null;
   viewer: CommunityViewerInterface;
   copy: CommunityCopyInterface;
-  onShared: (language: Language) => void;
+  onShared: (shared: SubmittedPromptInterface) => void;
   onCancel: () => void;
 }
 
@@ -81,7 +84,7 @@ function CommunityShareForm({
       const result = await submitCommunityPrompt(formData);
 
       if (result.ok) {
-        onShared(result.value.language);
+        onShared(result.value);
         return;
       }
 
@@ -106,7 +109,7 @@ function CommunityShareForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex w-full flex-col gap-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+      className="flex w-full flex-col gap-5"
       noValidate
       data-testid="community-share-form"
     >

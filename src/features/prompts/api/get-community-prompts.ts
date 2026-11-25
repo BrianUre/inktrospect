@@ -8,26 +8,25 @@ import type {
   CommunityPromptInterface,
   PromptFiltersInterface,
 } from "../types/prompt";
-import { COMMUNITY_PAGE_SIZE } from "../utils/community-feed";
 import { parseCommunityPrompts } from "../utils/parse-community-prompts";
+import { BATCH_SIZE } from "../utils/prompt-deck";
 
 interface GetCommunityPromptsOptions {
   filters: PromptFiltersInterface;
-  offset?: number;
+  excludeIds?: number[];
 }
 
-/** One page of community prompts in the reader's language, sorted the way the filters say. */
+/** A random batch of community prompts in the reader's language, with what the reader can do with each. */
 async function getCommunityPrompts(
   supabase: SupabaseClient<Database>,
-  { filters, offset = 0 }: GetCommunityPromptsOptions,
+  { filters, excludeIds = [] }: GetCommunityPromptsOptions,
 ): Promise<Result<CommunityPromptInterface[], PromptError>> {
   const { data, error } = await supabase.rpc("get_collection_prompts", {
     collection_slug: "community",
     target_language: filters.language,
-    sort_order: filters.sort,
     filter_category_id: filters.categoryId ?? undefined,
-    page_offset: offset,
-    page_size: COMMUNITY_PAGE_SIZE,
+    exclude_ids: excludeIds,
+    batch_size: BATCH_SIZE,
   });
 
   if (error) {

@@ -15,7 +15,7 @@ import { getDailyPrompt } from "@/features/prompts/api/get-daily-prompt";
 import { getPromptFilterOptions } from "@/features/prompts/api/get-prompt-filter-options";
 import { getRandomPrompts } from "@/features/prompts/api/get-random-prompts";
 import { CollectionSwitch } from "@/features/prompts/components/collection-switch";
-import { CommunityFeed } from "@/features/prompts/components/community-feed";
+import { CommunityPromptDeck } from "@/features/prompts/components/community-prompt-deck";
 import { LanguageMenuSection } from "@/features/prompts/components/language-menu-section";
 import { LanguageSwitcher } from "@/features/prompts/components/language-switcher";
 import { PromptDeck } from "@/features/prompts/components/prompt-deck";
@@ -79,7 +79,7 @@ async function AppPromptDeck({
   );
 }
 
-/** The community's prompts: a list to vote on, and a way in to share one. */
+/** The community's prompts: the same deck, with votes, authors and a way in to share one. */
 async function CommunityPrompts({
   supabase,
   filters,
@@ -98,15 +98,16 @@ async function CommunityPrompts({
     throw new Error(account.error.userMessage);
   }
 
-  // Sign-in brings the visitor back to the community list they were reading.
+  // Sign-in brings the visitor back to the community deck they were reading.
   const signInHref = `/sign-in?${new URLSearchParams({
     next: `/prompts?${new URLSearchParams({ collection: "community", lang: filters.language }).toString()}`,
   }).toString()}`;
 
   return (
-    <CommunityFeed
+    <CommunityPromptDeck
       key={filtersKey(filters)}
       initialPrompts={prompts.value}
+      isFirstRoundComplete={prompts.value.length < BATCH_SIZE}
       filters={filters}
       filterOptions={filterOptions}
       viewer={
@@ -151,7 +152,7 @@ export default async function PromptsPage({
         </Suspense>
       </SiteHeader>
       <main className="relative isolate flex flex-1 flex-col">
-        <div className="flex justify-center px-4 pt-2">
+        <div className="flex justify-center px-4 pt-2 pb-4">
           <CollectionSwitch />
         </div>
         <CollectionView

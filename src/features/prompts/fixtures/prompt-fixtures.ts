@@ -30,6 +30,13 @@ const deckRoundComplete: PromptDeckInterface = {
   isRoundComplete: true,
 };
 
+/** A deck into its second round: the first round dealt all three prompts, the second has dealt two so far. */
+const deckSecondRound: PromptDeckInterface = {
+  prompts: [firstPrompt, secondPrompt, thirdPrompt, secondPrompt, firstPrompt],
+  roundStart: 3,
+  isRoundComplete: false,
+};
+
 /** A row shaped like the output of the `prompt_card` SQL function. */
 const validPromptCardRow: unknown = firstPrompt;
 
@@ -48,9 +55,8 @@ const searchParams = {
     category: "-3",
     tag: ["5", "6"],
     collection: "official",
-    sort: "oldest",
   },
-  community: { collection: "community", sort: "top", category: "2", tag: "5" },
+  community: { collection: "community", category: "2", tag: "5" },
 };
 
 const parsedFilters = {
@@ -59,21 +65,18 @@ const parsedFilters = {
     language: "fr",
     categoryId: 2,
     tagId: 5,
-    sort: "newest",
   },
   defaults: {
     collection: "app",
     language: "en",
     categoryId: null,
     tagId: null,
-    sort: "newest",
   },
   community: {
     collection: "community",
     language: "en",
     categoryId: 2,
     tagId: null,
-    sort: "top",
   },
 } as const;
 
@@ -93,6 +96,7 @@ export {
   buildPrompt,
   deckMidRound,
   deckRoundComplete,
+  deckSecondRound,
   defaultLanguage,
   firstPrompt,
   invalidShapeErrorCode,

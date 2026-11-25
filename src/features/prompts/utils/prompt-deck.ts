@@ -10,8 +10,8 @@ const BATCH_SIZE = 10;
  * in random order; when it runs out, the next round starts with a fresh shuffle. Earlier rounds
  * stay in `prompts` so the visitor can still go back.
  */
-interface PromptDeckInterface {
-  prompts: PromptInterface[];
+interface PromptDeckInterface<T extends PromptInterface = PromptInterface> {
+  prompts: T[];
   /** Position in `prompts` where the current round begins. */
   roundStart: number;
   /** True once the server has returned every prompt of the current round. */
@@ -19,22 +19,22 @@ interface PromptDeckInterface {
 }
 
 /** Appends `batch` to `prompts`, dropping any prompt `prompts` already holds. */
-function mergePrompts(
-  prompts: PromptInterface[],
-  batch: PromptInterface[],
-): PromptInterface[] {
+function mergePrompts<T extends PromptInterface>(
+  prompts: T[],
+  batch: T[],
+): T[] {
   const knownIds = new Set(prompts.map((prompt) => prompt.id));
 
   return [...prompts, ...batch.filter((prompt) => !knownIds.has(prompt.id))];
 }
 
-function createPromptDeck({
+function createPromptDeck<T extends PromptInterface>({
   prompts,
   isRoundComplete,
 }: {
-  prompts: PromptInterface[];
+  prompts: T[];
   isRoundComplete: boolean;
-}): PromptDeckInterface {
+}): PromptDeckInterface<T> {
   return { prompts, roundStart: 0, isRoundComplete };
 }
 
@@ -48,10 +48,10 @@ function getExcludedIds(deck: PromptDeckInterface): number[] {
 }
 
 /** Reorders a new round's first batch so it doesn't open with the prompt that closed the last round. */
-function avoidLeadingRepeat(
-  batch: PromptInterface[],
+function avoidLeadingRepeat<T extends PromptInterface>(
+  batch: T[],
   previousId: number | undefined,
-): PromptInterface[] {
+): T[] {
   const [first, ...rest] = batch;
 
   if (first?.id !== previousId || rest.length === 0) {
@@ -66,10 +66,10 @@ function avoidLeadingRepeat(
  * else left, so the round is complete and the next batch starts a new one. Returns the same deck
  * when there is nothing new to add.
  */
-function appendBatch(
-  deck: PromptDeckInterface,
-  batch: PromptInterface[],
-): PromptDeckInterface {
+function appendBatch<T extends PromptInterface>(
+  deck: PromptDeckInterface<T>,
+  batch: T[],
+): PromptDeckInterface<T> {
   const isRoundComplete = batch.length < BATCH_SIZE;
 
   if (!deck.isRoundComplete) {
@@ -94,6 +94,58 @@ function appendBatch(
     prompts: [...deck.prompts, ...avoidLeadingRepeat(batch, previousId)],
     roundStart: deck.prompts.length,
     isRoundComplete,
+  };
+}
+
+/** Replaces every copy of one prompt (earlier rounds hold it too) with `update(prompt)`. */
+function updatePrompt<T extends PromptInterface>(
+  deck: PromptDeckInterface<T>,
+  promptId: number,
+  update: (prompt: T) => T,
+): PromptDeckInterface<T> {
+  return {
+    ...deck,
+    prompts: deck.prompts.map((prompt) =>
+      prompt.id === promptId ? update(prompt) : prompt,
+    ),
+  };
+}
+
+/** Drops every copy of one prompt, keeping the round boundary on the same prompt. */
+function removePrompt<T extends PromptInterface>(
+  deck: PromptDeckInterface<T>,
+  promptId: number,
+): PromptDeckInterface<T> {
+  const removedBeforeRound = deck.prompts
+    .slice(0, deck.roundStart)
+    .filter((prompt) => prompt.id === promptId).length;
+
+  return {
+    prompts: deck.prompts.filter((prompt) => prompt.id !== promptId),
+    roundStart: deck.roundStart - removedBeforeRound,
+    isRoundComplete: deck.isRoundComplete,
+  };
+}
+
+/**
+ * Deals a prompt into the deck at `position`, so a prompt the reader just shared comes up
+ * next. Inside the current round it also keeps the server from dealing it again this round.
+ */
+function insertPrompt<T extends PromptInterface>(
+  deck: PromptDeckInterface<T>,
+  position: number,
+  prompt: T,
+): PromptDeckInterface<T> {
+  const index = Math.min(Math.max(position, 0), deck.prompts.length);
+
+  return {
+    prompts: [
+      ...deck.prompts.slice(0, index),
+      prompt,
+      ...deck.prompts.slice(index),
+    ],
+    roundStart: index < deck.roundStart ? deck.roundStart + 1 : deck.roundStart,
+    isRoundComplete: deck.isRoundComplete,
   };
 }
 
@@ -123,8 +175,11 @@ export {
   clampIndex,
   createPromptDeck,
   getExcludedIds,
+  insertPrompt,
   mergePrompts,
   PREFETCH_THRESHOLD,
+  removePrompt,
   shouldFetchMore,
+  updatePrompt,
 };
 export type { PromptDeckInterface };

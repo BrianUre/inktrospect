@@ -12,11 +12,8 @@ interface CommunityCopyInterface {
   collectionLabel: string;
   appPrompts: string;
   communityPrompts: string;
-  intro: string;
-  sortLabel: string;
-  sortNewest: string;
-  sortTop: string;
   sharePrompt: string;
+  shareHint: string;
   signInToShare: string;
   promptLabel: string;
   promptPlaceholder: string;
@@ -40,6 +37,7 @@ interface CommunityCopyInterface {
   removeUpvote: string;
   upvoteCount: (count: number) => string;
   signInToUpvote: string;
+  cannotUpvoteOwn: string;
   report: string;
   reportTitle: string;
   reportBody: string;
@@ -49,7 +47,6 @@ interface CommunityCopyInterface {
   deleteBody: string;
   deleted: string;
   keepIt: string;
-  loadMore: string;
   empty: string;
   emptyInCategory: string;
   emptyHint: string;
@@ -62,11 +59,9 @@ const COMMUNITY_COPY: Record<Language, CommunityCopyInterface> = {
     collectionLabel: "Show prompts from",
     appPrompts: "App prompts",
     communityPrompts: "Community",
-    intro: "Prompts shared by people who journal here.",
-    sortLabel: "Sort prompts",
-    sortNewest: "Newest",
-    sortTop: "Top",
     sharePrompt: "Share a prompt",
+    shareHint:
+      "It goes live right away, in the language you write it in, for everyone who journals here.",
     signInToShare: "Sign in to share a prompt",
     promptLabel: "Your prompt",
     promptPlaceholder: "A question worth journaling about…",
@@ -92,6 +87,7 @@ const COMMUNITY_COPY: Record<Language, CommunityCopyInterface> = {
     removeUpvote: "Remove upvote",
     upvoteCount: (count) => (count === 1 ? "1 upvote" : `${count} upvotes`),
     signInToUpvote: "Sign in to upvote",
+    cannotUpvoteOwn: "You can't upvote your own prompt",
     report: "Report",
     reportTitle: "Report this prompt?",
     reportBody:
@@ -102,7 +98,6 @@ const COMMUNITY_COPY: Record<Language, CommunityCopyInterface> = {
     deleteBody: "It will be gone for good, along with its upvotes.",
     deleted: "Prompt deleted",
     keepIt: "Keep it",
-    loadMore: "Show more",
     empty: "No community prompts in English yet",
     emptyInCategory: "No community prompts in this category yet",
     emptyHint: "Be the first to share one.",
@@ -127,11 +122,9 @@ const COMMUNITY_COPY: Record<Language, CommunityCopyInterface> = {
     collectionLabel: "Mostrar preguntas de",
     appPrompts: "Preguntas de la app",
     communityPrompts: "Comunidad",
-    intro: "Preguntas compartidas por quienes escriben su diario aquí.",
-    sortLabel: "Ordenar preguntas",
-    sortNewest: "Recientes",
-    sortTop: "Más votadas",
     sharePrompt: "Compartir una pregunta",
+    shareHint:
+      "Se publica al instante, en el idioma en que la escribas, para todas las personas que escriben su diario aquí.",
     signInToShare: "Inicia sesión para compartir una pregunta",
     promptLabel: "Tu pregunta",
     promptPlaceholder: "Una pregunta sobre la que valga la pena escribir…",
@@ -157,6 +150,7 @@ const COMMUNITY_COPY: Record<Language, CommunityCopyInterface> = {
     removeUpvote: "Quitar voto",
     upvoteCount: (count) => (count === 1 ? "1 voto" : `${count} votos`),
     signInToUpvote: "Inicia sesión para votar",
+    cannotUpvoteOwn: "No puedes votar tu propia pregunta",
     report: "Denunciar",
     reportTitle: "¿Denunciar esta pregunta?",
     reportBody:
@@ -167,7 +161,6 @@ const COMMUNITY_COPY: Record<Language, CommunityCopyInterface> = {
     deleteBody: "Desaparecerá para siempre, junto con sus votos.",
     deleted: "Pregunta eliminada",
     keepIt: "Conservarla",
-    loadMore: "Ver más",
     empty: "Aún no hay preguntas de la comunidad en español",
     emptyInCategory: "Aún no hay preguntas de la comunidad en esta categoría",
     emptyHint: "Sé la primera persona en compartir una.",
@@ -192,11 +185,9 @@ const COMMUNITY_COPY: Record<Language, CommunityCopyInterface> = {
     collectionLabel: "Afficher les questions de",
     appPrompts: "Questions de l'app",
     communityPrompts: "Communauté",
-    intro: "Des questions partagées par celles et ceux qui écrivent ici.",
-    sortLabel: "Trier les questions",
-    sortNewest: "Récentes",
-    sortTop: "Populaires",
     sharePrompt: "Partager une question",
+    shareHint:
+      "Elle est publiée aussitôt, dans la langue où tu l'écris, pour toutes les personnes qui écrivent ici.",
     signInToShare: "Connecte-toi pour partager une question",
     promptLabel: "Ta question",
     promptPlaceholder: "Une question qui vaut la peine d'écrire…",
@@ -222,6 +213,7 @@ const COMMUNITY_COPY: Record<Language, CommunityCopyInterface> = {
     removeUpvote: "Retirer le vote",
     upvoteCount: (count) => (count === 1 ? "1 vote" : `${count} votes`),
     signInToUpvote: "Connecte-toi pour voter",
+    cannotUpvoteOwn: "Tu ne peux pas voter pour ta propre question",
     report: "Signaler",
     reportTitle: "Signaler cette question ?",
     reportBody:
@@ -232,7 +224,6 @@ const COMMUNITY_COPY: Record<Language, CommunityCopyInterface> = {
     deleteBody: "Elle disparaîtra définitivement, avec ses votes.",
     deleted: "Question supprimée",
     keepIt: "La garder",
-    loadMore: "Voir plus",
     empty: "Pas encore de questions de la communauté en français",
     emptyInCategory:
       "Pas encore de questions de la communauté dans cette catégorie",

@@ -1,5 +1,4 @@
 import type { CommunityPromptInterface } from "../types/prompt";
-import { COMMUNITY_PAGE_SIZE } from "../utils/community-feed";
 import { buildPrompt } from "./prompt-fixtures";
 
 function buildCommunityPrompt(
@@ -50,10 +49,30 @@ const communityPromptRowWithoutCount: unknown = {
   author_name: null,
 };
 
-const fullPage = Array.from({ length: COMMUNITY_PAGE_SIZE }, (_, index) =>
-  buildCommunityPrompt(100 + index),
-);
-const shortPage = [buildCommunityPrompt(200)];
+/** What a reader just shared, and how the deck should deal it. */
+const sharedSubmission = {
+  id: 77,
+  input: {
+    content: "What made you smile today?",
+    language: "en",
+    categoryId: 3,
+    isAnonymous: true,
+  },
+  category: { id: 3, slug: "gratitude", name: "Gratitude" },
+  viewer: { displayName: "Ada" },
+} as const;
+
+const dealtSharedPrompt: CommunityPromptInterface = {
+  id: 77,
+  content: "What made you smile today?",
+  category: { id: 3, slug: "gratitude", name: "Gratitude" },
+  tags: [],
+  voteCount: 0,
+  hasVoted: false,
+  isMine: true,
+  isAnonymous: true,
+  authorName: null,
+};
 
 /** Form fields as the share form sends them. */
 const shareFormFields = {
@@ -162,9 +181,9 @@ export {
   communityPromptRow,
   communityPromptRowWithoutCount,
   databaseErrors,
+  dealtSharedPrompt,
   failureCodes,
   fieldErrorCodes,
-  fullPage,
   newEntryHrefForPrompt,
   newEntryPrompt,
   otherSharedPrompt,
@@ -172,6 +191,6 @@ export {
   promptIds,
   shareFormFields,
   sharedPrompt,
-  shortPage,
+  sharedSubmission,
   votedPrompt,
 };

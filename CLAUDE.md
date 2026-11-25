@@ -7,8 +7,8 @@
 Inktrospect is a journaling app. This repository is its Next.js rewrite, starting with the one
 feature worth keeping from the previous app (`../journalink`): **prompts**. A visitor browses
 journaling prompts one at a time, filters them by category or tag, and reads them in English,
-Spanish or French. Next to our own **app prompts**, the page lists **community prompts**:
-prompts users share, upvote and report. The prompts page is public; visitors can sign in with Google to get an
+Spanish or French. The same deck also deals **community prompts**: prompts users share, upvote
+and report, next to our own **app prompts**. The prompts page is public; visitors can sign in with Google to get an
 account and edit their profile. Signed-in users also get **Inspo**: a private backlog of ideas
 to journal about, captured during the week and ticked off once written about. And they get the
 **Journal**: entries written in a rich text editor, in answer to a prompt, an Inspo idea or
@@ -32,8 +32,8 @@ skill docs and vendor references this project follows.
 ## Layout
 
 - `supabase/migrations/`: schema, RLS policies and the SQL query functions
-  (`get_random_prompts`, `get_daily_prompt`, `get_popular_tags`, `get_categories`, `prompt_card`,
-  `get_collection_prompts`), prompt collections (`collections`, `collection_prompts`) with the
+  (`get_collection_prompts`, `get_daily_prompt`, `get_popular_tags`, `get_categories`,
+  `prompt_card`), prompt collections (`collections`, `collection_prompts`) with the
   community writes (`submit_community_prompt`, `delete_community_prompt`, `prompt_votes`,
   `prompt_reports`; see the migration header for reviewing reported prompts),
   plus `profiles` (one row per auth user, created by the `handle_new_user` trigger) and
@@ -43,13 +43,18 @@ skill docs and vendor references this project follows.
   `reset_journal()`
 - `supabase/seed.sql`: local seed data: the Journalink prompt set (5 categories, 283 prompts × 3 languages,
   original ids kept, no tags yet), all in the `app` collection
-- `src/features/prompts/`: the prompts feature. `/prompts` shows the app deck
-  (`prompt-deck.tsx`) or, with `?collection=community`, the community list (`community-feed.tsx`,
-  `use-community-feed.ts`), switched by `collection-switch.tsx`
+- `src/features/prompts/`: the prompts feature. `/prompts` deals the app deck
+  (`prompt-deck.tsx`) or, with `?collection=community`, the community deck
+  (`community-prompt-deck.tsx`), switched by `collection-switch.tsx`. Both compose
+  `prompt-carousel.tsx` (swipe, arrows, keyboard, category gradient, "Write about this") over
+  `hooks/use-prompt-deck.ts` (shuffled rounds, prefetch, and in-place changes to dealt prompts).
+  The community deck adds a "Community · by …" badge and the vote and report/delete controls on
+  the card (`community-prompt-card.tsx`, `use-community-actions.ts`), and a share sheet whose
+  new prompt is dealt in next
   - `api/`: read functions that take a Supabase client, used by the server page and by the
-    client deck/list to load more
+    client deck to load the next batch
   - `actions/`: community writes (share, vote, report, delete own)
-  - `utils/`: pure domain logic (filters, deck and list paging, parsing, community input and
+  - `utils/`: pure domain logic (filters, deck rounds, parsing, community input and
     error mapping); UI text in all three languages lives in `ui-copy.ts` / `community-copy.ts`,
     and actions return error codes that the client words in the page's language
   - `components/`, `hooks/`, `types/`, `fixtures/` (test data)
@@ -97,15 +102,18 @@ skill docs and vendor references this project follows.
   Identity comes from `supabase.auth.getClaims()`, never `getSession()`. Anything reading the
   session renders inside `<Suspense>` (Cache Components), and every Server Action checks the
   session itself.
-- **Filter state is in the URL** (`?collection=&lang=&category=&tag=&sort=`); changing it
-  re-renders the page on the server, and the deck or list resets via its `key`. Tags only apply
-  to app prompts, sorting only to community prompts.
+- **Filter state is in the URL** (`?collection=&lang=&category=&tag=`); changing it
+  re-renders the page on the server, and the deck resets via its `key`. Tags only apply to app
+  prompts.
 - **Prompts are grouped into collections** (many-to-many through `collection_prompts`); every
   listing reads through one. `app` holds ours, `community` holds user submissions. A new kind of
   grouping is a collection row, never a column. Moving a community prompt into `app` later is
   one more membership row. Saved prompts should become private per-user collections. Never
-  call our prompts "official" anywhere; they are app prompts. The random deck and the prompt of
-  the day only use `app`.
+  call our prompts "official" anywhere; they are app prompts. **Every collection is read the
+  same way**: `get_collection_prompts` deals a random batch of one collection, each row the card
+  plus the vote and author columns, and the UI decides what to show (the app deck shows none of
+  them). There is no sorted list; a shared prompt is dealt in next on the sharer's screen. The
+  prompt of the day only uses `app`.
 - **Community prompts**: a signed-in user shares one through `submit_community_prompt`
   (SECURITY DEFINER, so users still never write to the prompt tables). It goes live at once,
   credited to the profile display name unless posted anonymously (the author is always

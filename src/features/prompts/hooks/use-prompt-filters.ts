@@ -8,19 +8,11 @@ import {
 } from "nuqs";
 import { useTransition } from "react";
 
-import {
-  COLLECTIONS,
-  COMMUNITY_SORTS,
-  DEFAULT_COLLECTION,
-  DEFAULT_COMMUNITY_SORT,
-} from "../utils/collection";
+import { COLLECTIONS, DEFAULT_COLLECTION } from "../utils/collection";
 import { DEFAULT_LANGUAGE, LANGUAGES } from "../utils/language";
 
 const promptSearchParams = {
   collection: parseAsStringLiteral(COLLECTIONS).withDefault(DEFAULT_COLLECTION),
-  sort: parseAsStringLiteral(COMMUNITY_SORTS).withDefault(
-    DEFAULT_COMMUNITY_SORT,
-  ),
   category: parseAsInteger,
   tag: parseAsInteger,
   lang: parseAsStringLiteral(LANGUAGES).withDefault(DEFAULT_LANGUAGE),

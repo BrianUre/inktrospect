@@ -1,5 +1,5 @@
 import type { PromptFiltersInterface } from "../types/prompt";
-import { resolveCollection, resolveCommunitySort } from "./collection";
+import { resolveCollection } from "./collection";
 import { resolveLanguage } from "./language";
 
 interface RawSearchParams {
@@ -27,9 +27,8 @@ function parsePromptFilters(
     collection,
     language: resolveLanguage(searchParams.lang),
     categoryId: parsePositiveInteger(searchParams.category),
-    // Community prompts have no tags, so a leftover tag mustn't empty the list.
+    // Community prompts have no tags, so a leftover tag mustn't empty the deck.
     tagId: collection === "app" ? parsePositiveInteger(searchParams.tag) : null,
-    sort: resolveCommunitySort(searchParams.sort),
   };
 }
 
@@ -40,15 +39,14 @@ function hasActiveFilters({
   return categoryId !== null || tagId !== null;
 }
 
-/** A stable string per filter combination, used to reset the deck or list when filters change. */
+/** A stable string per filter combination, used to reset the deck when filters change. */
 function filtersKey({
   collection,
   language,
   categoryId,
   tagId,
-  sort,
 }: PromptFiltersInterface): string {
-  return `${collection}:${language}:${categoryId ?? "all"}:${tagId ?? "all"}:${sort}`;
+  return `${collection}:${language}:${categoryId ?? "all"}:${tagId ?? "all"}`;
 }
 
 export { filtersKey, hasActiveFilters, parsePromptFilters };

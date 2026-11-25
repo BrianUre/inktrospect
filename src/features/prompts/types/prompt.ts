@@ -23,10 +23,8 @@ interface PromptInterface {
   tags: TagInterface[];
 }
 
-/** The collections the prompts page lists: the prompts we write, and the ones users share. */
+/** The collections the prompts page deals: the prompts we write, and the ones users share. */
 type CollectionSlug = "app" | "community";
-
-type CommunitySort = "newest" | "top";
 
 interface PromptFiltersInterface {
   collection: CollectionSlug;
@@ -34,11 +32,9 @@ interface PromptFiltersInterface {
   categoryId: number | null;
   /** Only the app collection has tags. */
   tagId: number | null;
-  /** Only the community list is sorted. */
-  sort: CommunitySort;
 }
 
-/** A prompt in the community list, with what the reader can do with it. */
+/** A prompt in the community deck, with what the reader can do with it. */
 interface CommunityPromptInterface extends PromptInterface {
   voteCount: number;
   hasVoted: boolean;
@@ -48,7 +44,7 @@ interface CommunityPromptInterface extends PromptInterface {
   authorName: string | null;
 }
 
-/** The signed-in reader, as far as the community list needs to know. */
+/** The signed-in reader, as far as the community deck needs to know. */
 interface CommunityViewerInterface {
   displayName: string | null;
 }
@@ -77,7 +73,6 @@ export type {
   CollectionSlug,
   CommunityPromptInputInterface,
   CommunityPromptInterface,
-  CommunitySort,
   CommunityViewerInterface,
   Language,
   PromptFiltersInterface,

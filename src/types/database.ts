@@ -378,8 +378,8 @@ isOneToOne: false
             }[]
                            },
 "get_collection_prompts":
-{ Args: { "collection_slug": string,"filter_category_id"?: number,"page_offset"?: number,"page_size"?: number,"sort_order"?: string,"target_language": Database["public"]['Enums']["language"] }; Returns: {
-              "added_at": string,"author_name": string,"card": Json,"has_voted": boolean,"is_anonymous": boolean,"is_mine": boolean,"vote_count": number
+{ Args: { "batch_size"?: number,"collection_slug": string,"exclude_ids"?: (number)[],"filter_category_id"?: number,"filter_tag_id"?: number,"target_language": Database["public"]['Enums']["language"] }; Returns: {
+              "author_name": string,"card": Json,"has_voted": boolean,"is_anonymous": boolean,"is_mine": boolean,"vote_count": number
             }[]
                            },
 "get_daily_prompt":
@@ -389,9 +389,6 @@ isOneToOne: false
 { Args: { "collection_slug"?: string,"result_limit"?: number,"target_language": Database["public"]['Enums']["language"] }; Returns: {
               "id": number,"name": string,"prompt_count": number
             }[]
-                           },
-"get_random_prompts":
-{ Args: { "batch_size"?: number,"collection_slug"?: string,"exclude_ids"?: (number)[],"filter_category_id"?: number,"filter_tag_id"?: number,"target_language": Database["public"]['Enums']["language"] }; Returns: Json[]
                            },
 "prompt_author_name":
 { Args: { "target_prompt_id": number }; Returns: string

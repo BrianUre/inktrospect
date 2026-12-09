@@ -39,6 +39,7 @@ These are the global coding standards for any project that adopts these guidelin
 ### Technology-Specific
 - [When Using React](#when-using-react)
 - [When Using Next.js](#when-using-nextjs)
+- [When Using NestJS](#when-using-nestjs)
 - [When Using Tailwind CSS](#when-using-tailwind-css)
 - [When Animating](#when-animating)
 - [When Building UI](#when-building-ui)
@@ -103,8 +104,9 @@ Never skip or reorder these steps. Each step gates the next.
 ## Working With Me
 
 ### Decision Making
-- **Uncovered patterns**: ask before deciding
+- **Uncovered patterns**: ask before deciding. When the code has no clear precedent for what you are about to build (a new kind of class, a new folder, a new pattern, a new place for something to live), ask before building it, even when one option looks obvious. This is the rule most often missed.
 - **Code edits**: minimal changes only — do not refactor unrelated code
+- **Formatting**: in a repo whose code predates its formatter config, run the formatter on single files (ones you created, or ones that were already formatted), never on a folder. A folder-wide run buries the change in reformatting of code nobody asked to touch.
 - **Style conflicts**: ask which approach to take
 - **New dependencies**: always ask before adding any new dependency
 
@@ -112,10 +114,11 @@ Never skip or reorder these steps. Each step gates the next.
 - State assumptions clearly
 - Offer alternatives with trade-offs
 - Flag risks
+- When proposing a default, state its worst case (see [Visible Errors Over Silent Loss](#visible-errors-over-silent-loss))
 
 ### Priority Order
 1. TypeScript compiler happiness (strict null checks, no implicit any)
-2. Framework best practices (React 19, Next.js App Router, Supabase conventions)
+2. Framework best practices (React 19, Next.js App Router, NestJS, Supabase conventions)
 3. Project architecture rules (boundaries, patterns)
 4. Personal style preferences (this document)
 
@@ -241,7 +244,7 @@ type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 
 ### Infrastructure
 - Exceptions are acceptable for I/O, external services, and unexpected failures
-- Always catch at system boundaries (Server Actions, event handlers)
+- Always catch at system boundaries (Server Actions, controllers, event handlers)
 
 ### Validation
 - Validate at system boundaries using Zod
@@ -252,11 +255,15 @@ type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 - No generic `Error` throws in domain code
 - Separate user-facing messages from internal error details
 
+### Visible Errors Over Silent Loss
+- **Prefer failing loudly, blocking, or alerting over dropping data.** A record that cannot be processed is kept and reported, never discarded quietly; a `catch` never swallows an error that means data was lost or not delivered. A blocked action with an alert is recoverable; a silent loss is found weeks later, if at all.
+- **State a default's worst case.** When proposing a default (a fallback value, a timeout, a retry limit, what happens when a setting is missing), say what it does to the data in the worst case and who would notice. Prefer the default whose worst case is visible.
+
 ---
 
 ## Documentation
 
-- **JSDoc**: minimal — code should be self-documenting
+- **JSDoc on every method and function** — including constructors, private methods, and methods that implement an interface. It says what the method is for and **who calls it**, with `@param` for each parameter, `@returns`, and `@throws` for what it can throw. Types and classes get a one-line summary of what they represent. The code still reads on its own; the JSDoc is what a reader needs before opening the body.
 - **TODOs**: `// @todo description`
 - **Inline comments**: written above the line, full sentences, explain **WHY** not **WHAT**
 - Delete commented-out code — it has no place in the codebase
@@ -309,7 +316,7 @@ type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 #### React State & Data
 | Need | Preference |
 |------|------------|
-| Server state | Supabase client SDK (realtime subscriptions where needed) |
+| Server state | The data-access layer, Supabase client SDK inside (realtime subscriptions where needed) |
 | Client state (simple) | React Context |
 | Client state (complex) | Zustand |
 | Forms | React Hook Form + Zod |
@@ -384,7 +391,7 @@ src/
 │       └── utils/
 ├── hooks/            # Shared hooks
 ├── lib/              # Preconfigured libraries
-│   ├── supabase/     # Supabase client (browser + server)
+│   ├── supabase/     # Supabase client (browser + server), used only by the data-access layer
 │   └── stripe/       # Stripe config
 ├── stores/           # Global state (Zustand)
 ├── types/            # Shared types
@@ -408,15 +415,21 @@ supabase/
 Bulletproof React adapted for Next.js App Router + Supabase.
 
 ### Data Flow
-- **Reads**: Supabase client SDK directly from components (Server Components for initial load, client SDK for realtime/interactive)
-- **Writes**: Server Actions for mutations that touch Stripe; Supabase client SDK for direct DB writes protected by RLS
+- **Reads**: through the data-access layer (see below), which uses the Supabase client SDK — from Server Components for the initial load, from client components for realtime/interactive data
+- **Writes**: Server Actions for mutations that touch Stripe; other DB writes through the data-access layer, protected by RLS
 - **Webhooks**: Supabase Edge Function receives Stripe events and writes to DB
+
+### Data Access
+- **One dedicated data-access layer per app.** It declares its own methods, named for what they do (`findOrdersOfCustomer`, `markInvoiceSent`), taking and returning the project's own types, and uses the ORM or SDK client (Prisma, Supabase, TypeORM, ...) inside them.
+- **Nothing outside it imports or calls the ORM or SDK client** — not a component, a Server Action, a controller, a service, a route or a plain function. They call the layer's methods. Replacing the database provider then means rewriting that layer only.
+- **A thin wrapper that only forwards the SDK does not count.** A method that takes a query builder, a filter object in the SDK's own shape, or returns the SDK's own row types leaks the provider through the layer; the method signature speaks the project's language.
+- **Where the layer lives** is part of the project's architecture: a module of its own in a NestJS API (see [When Using NestJS](#when-using-nestjs)); in another stack, decide it once per project and ask if there is no precedent. The test suite's own database helper is the one other place that uses the client (see [Backend Integration Testing](testing/backend-integration-testing.md#the-test-database)).
 
 ### Boundaries
 - Strictly enforced — no exceptions
 - Domain logic lives in dedicated classes under `features/`
 - UI components never contain business logic
-- Server Actions are thin — they validate input, check auth, call domain logic, and return results
+- Server Actions and controllers are thin — they validate input, check auth, call domain logic, and return results
 
 ---
 
@@ -481,6 +494,7 @@ SENTRY_AUTH_TOKEN=                # Build-time only — source map upload, never
 | Type | Tool |
 |------|------|
 | Unit / Integration | Vitest |
+| Backend (NestJS) unit / integration | Jest, with the [test context](testing/test-context-for-jest.md) |
 | Components | React Testing Library |
 | E2E | Playwright |
 | Visual | Storybook |
@@ -494,7 +508,7 @@ SENTRY_AUTH_TOKEN=                # Build-time only — source map upload, never
 
 ```typescript
 describe("when [condition]", () => {
-  it("[doing the action] [causes the consequence]", () => {
+  it("[ID] [doing the action] [causes the consequence]", () => {
     // Setup
     // Act
     // Assert
@@ -504,15 +518,31 @@ describe("when [condition]", () => {
 ```
 
 The stages are defined in [Testing Standards](testing/testing-standards.md),
-which is authoritative.
+which is authoritative. The backend guides apply it:
+[Backend Unit Testing](testing/backend-unit-testing.md) and
+[Backend Integration Testing](testing/backend-integration-testing.md).
 
 ### Principles
 - **Test behavior, not implementation** — black-box through the public interface; don't test internal state
-- **Mock at boundaries only** — Supabase client, Stripe SDK; mocks live in their own file
+- **Mock at boundaries only** — the data-access layer or the client it wraps, outside systems (Stripe SDK, email senders, other services); mocks live in their own file
 - **Fixtures, never inline data** — every value a test uses or asserts against comes from a fixtures file; a plain value for static data, a function for anything produced at call time
 - **Assert the minimum that proves the behavior** — shape and code over exact copy; never an assertion or a `test()` inside a loop
-- **Name tests as action and consequence** — `adding a product lists it in the job's table`
-- **Colocate unit tests with source** — `service-card.tsx` + `service-card.test.tsx`; e2e specs live under `e2e/<page>/<feature>/`
+- **Tests receive what they work on** — rows, signed-in callers, page objects and fakes come from the test's context; a `describe` states its precondition once ([The Test Context](testing/testing-standards.md#the-test-context))
+- **Name tests with an ID, then action and consequence** — `ORD-PRD-001 adding a product to an order lists it in the order's product list`
+- **The test plan follows the suite** — every test ID has a row in the project's test plan, changed in the same piece of work as the spec; a removed test's row is marked retired with the reason, never deleted ([Testing Standards](testing/testing-standards.md#every-test-has-an-id))
+- **Tests live in central folders, one kind per folder** — not beside the source:
+
+  ```
+  src/test/
+  ├── unit/<subject>/    unit specs, one folder per subject
+  ├── integration/       specs against the local database, one file per subject
+  ├── fixtures/          data: values and builders a test uses or asserts against
+  ├── mocks/             stand-ins for services and outside systems
+  └── support/           code tests use that is not a test: test contexts, read
+                         helpers, the test app, the test database
+  ```
+
+  Nothing sits loose at the root of `test/`. No spec file comes near 1,000 lines; split it by subject. End-to-end specs keep their own root, `e2e/<page>/<feature>/` (see [Playwright End-to-End Testing](testing/playwright-e2e.md)).
 - **No `if` statements in tests**
 
 ### What to Test
@@ -520,6 +550,7 @@ which is authoritative.
 |-------|-----------|-------|
 | Domain | Unit | Pure logic, no mocks needed |
 | Server Actions | Integration | Input validation, domain calls |
+| API routes / controllers | Integration | Auth, input validation, the database, calls to outside systems |
 | UI Components | Component | User interactions, accessibility |
 | Full App | E2E | Critical user journeys only |
 
@@ -535,7 +566,7 @@ which is authoritative.
 ### Logging Principles
 - **Structured JSON logs** in Edge Functions
 - **Never log PII or secrets**
-- **Log at boundaries** — Server Actions, Edge Functions, external service calls
+- **Log at boundaries** — Server Actions, controllers, Edge Functions, scheduled jobs, external service calls
 
 ---
 
@@ -575,7 +606,7 @@ which is authoritative.
 ### State Management
 | State Type | Solution | When |
 |------------|----------|------|
-| Server/async | Supabase client SDK | DB reads, realtime |
+| Server/async | The data-access layer (Supabase client SDK inside) | DB reads, realtime |
 | Client (simple) | React Context | Theme, preferences, 2–3 consumers |
 | Client (complex) | Zustand | Cross-component state, >3 consumers |
 | Forms | React Hook Form + Zod | Any form with validation |
@@ -625,6 +656,36 @@ return <Content data={data} />;
 | `loading.tsx` | Loading state |
 | `error.tsx` | Error boundary |
 | `not-found.tsx` | 404 handling |
+
+---
+
+## When Using NestJS
+
+### Module Structure
+- **One folder per Nest module**, holding `<name>.module.ts`, `<name>.controller.ts` when the module has routes, `<name>.service.ts`, and the module's own types and constants (`<name>.types.ts`). Nothing else.
+- **No "handler", "helper" or "manager" classes beside the service.** A class that is not the module's service is a sign the work belongs to another module, or to the service itself.
+- **Work that belongs to another concern goes to the module that owns it**: calls to an outside system to that system's client module, emails and SMS to the notifications module, guards and tokens to the auth module, database access to the data-access module. A module never grows its own copy of another module's job.
+
+```
+src/
+├── <module>/                    # e.g. orders/, invoices/, customers/
+│   ├── <module>.module.ts
+│   ├── <module>.controller.ts   # only if the module has routes
+│   ├── <module>.service.ts
+│   └── <module>.types.ts        # the module's own types and constants
+├── <data-access module>/        # the only code that uses the ORM client (see Data Access)
+├── auth/                        # guards, token checks, the API's own token
+├── notifications/               # every email and SMS
+├── <outside system>/            # every call to one outside system
+└── test/                        # all specs and test support (see Testing)
+```
+
+### Controllers and Services
+- **Controllers are thin** — DTO validation through the `ValidationPipe`, auth through guards, one call to a service, return its result.
+- **Services hold the module's logic** and get their data from the data-access module, never from the ORM client (see [Data Access](#data-access)). Controllers, guards, interceptors and plain functions never touch data directly either.
+
+### Testing
+- Jest, with a test context per suite: [Backend Unit Testing](testing/backend-unit-testing.md) for controllers and services in isolation, [Backend Integration Testing](testing/backend-integration-testing.md) for the real app against a local database.
 
 ---
 
@@ -762,6 +823,6 @@ The full guide is [Playwright End-to-End Testing](testing/playwright-e2e.md); th
 - **Locate by test ID, never by text** — every ID comes from the single `TEST_IDS` registry imported by both the component and the page object
 - **Page Object Model**, composed parent → child, one class per view or dialog; locators and navigation helpers only, never assertions or test data
 - **Page objects arrive as fixtures**; a spec never constructs one
-- **Fixtures seed, specs navigate** — data fixtures insert rows and clean up around the test; getting to the subject is the spec's Setup stage
+- **Fixtures prepare data, specs navigate** — data fixtures insert rows and clean up around the test; getting to the subject is the spec's Setup stage
 - **`expect` only in spec files** — support code waits with `waitFor()`
 - Cover happy paths and key error states; one scenario, one reason to fail, per spec

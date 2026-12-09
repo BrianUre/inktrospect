@@ -2,9 +2,12 @@
 
 How we write Playwright specs. This guide implements the
 [Testing Standards](testing-standards.md) for the e2e suite — those rules
-(fixtures files, minimal assertions, setup/act/assert/cleanup stages) apply
-unchanged here, and win if the two ever disagree. The examples use an
-orders/jobs domain; substitute the project's own.
+(fixtures files, minimal assertions, setup/act/assert/cleanup stages, test
+IDs) apply unchanged here, and win if the two ever disagree. The principle
+that a test receives what it works on is
+[The Test Context](testing-standards.md#the-test-context); this guide covers
+how Playwright's own fixtures (`test.extend`, `test.use`) implement it. The
+examples use an orders/jobs domain; substitute the project's own.
 
 This is a living document; expect it to grow as the suite does.
 
@@ -174,14 +177,16 @@ export class OrdersPOM extends BasePOM {
 
 ### Page objects arrive as fixtures
 
-A spec never constructs a page object. Each top-level page object is
+Playwright's fixtures are the test context natively: a spec names what it
+needs in its arguments, and a fixture builds it before the test and tears
+it down after. A spec never constructs a page object. Each top-level page object is
 provided by a Playwright fixture in the fixture file for its layer —
 `login` and `navbar` in `fixtures/auth.ts`, `ordersPage` in
 `fixtures/orders.ts` — and the spec takes it from its arguments. The whole
 tree is then reachable from that one argument:
 
 ```ts
-test('creating an order for an existing customer opens it as a quote', async ({ ordersPage, customer }) => {
+test('ORD-NEW-001 creating an order for an existing customer opens it as a quote', async ({ ordersPage, customer }) => {
   await ordersPage.sidebar.newOrderButton.click()
   await ordersPage.newOrderDialog.customerSearch.fill(customer.name)
 })
@@ -191,7 +196,7 @@ A new top-level page object gets a fixture in the lowest fixture file that
 can provide it (see "Suite Architecture" below).
 Child page objects are never fixtures; the parent composes them.
 
-### Fixtures seed, specs navigate
+### Fixtures prepare data, specs navigate
 
 A data fixture (`customer`, `order`, `job`) inserts its rows through the
 runner's database connection and reloads the app so it can see them. That
@@ -203,6 +208,10 @@ The actions the spec is about then follow inline in Act. The only fixture
 that drives the UI is the auth state in `fixtures/auth.ts`, because every
 test needs it in exactly the same way; the login spec covers those steps
 itself.
+
+A block's precondition is an option of a fixture, set once on the
+`describe` with `test.use(...)` (`test.use({ user: ADMIN_USER })`,
+`test.use({ orderRow: SHIPPED_ORDER })`), never re-created in each test.
 
 Rules of thumb:
 
@@ -403,7 +412,7 @@ arguments and never constructs one itself.
 - **Setup is idempotent.** `globalTeardown` is skipped when a run is killed
   hard (Ctrl-C), so setup looks before it creates — a leftover login from an
   aborted run does not break the next one.
-- **Seeding bypasses the app.** A `support/database.ts` helper holds the
+- **Data fixtures bypass the app.** A `support/database.ts` helper holds the
   runner's service-role connection (bypasses RLS, exposes the auth admin
   API) with methods that insert and remove raw rows — no app business logic.
 - **The session persists within a worker.** One app instance serves every
@@ -432,8 +441,10 @@ test`, after `npx playwright install-deps chromium`. Upload
 Two markdown files in `e2e/` keep the suite honest as it grows:
 
 - A **test plan** listing every candidate spec per page and feature, each
-  marked done (with the spec file) or open (with what fixture or seed it still
-  needs). It is the backlog for the suite.
+  marked done (with the spec file and its test IDs) or open (with what fixture
+  or data it still needs). It is the backlog for the suite, and it follows
+  the suite as [Testing Standards](testing-standards.md#every-test-has-an-id)
+  requires.
 - A **behaviour source of truth** for any workflow the specs assert (a status
   lifecycle, a visibility rule): the transitions as a table, the conditions,
   and a "Gaps" section stating where the code differs today. Specs assert
@@ -447,7 +458,7 @@ Two markdown files in `e2e/` keep the suite honest as it grows:
 // e2e/orders-page/new-order.spec.ts
 import { expect, test, NEW_ORDER_STATUS } from '../fixtures/orders'
 
-test('creating an order for an existing customer opens it as a quote', async ({ ordersPage, customer }) => {
+test('ORD-NEW-001 creating an order for an existing customer opens it as a quote', async ({ ordersPage, customer }) => {
   // Setup — the `customer` fixture inserted the row and removes it (with its orders) afterwards.
   const dialog = ordersPage.newOrderDialog
 
@@ -480,6 +491,6 @@ references, and Assert holds only `expect` calls.
 | `new SomePOM(page)` inside a spec | Every spec repeats the wiring; the spec depends on `page` only to build it | Take the page object from the fixture arguments (`ordersPage`, `navbar`, `login`) |
 | One page object class for an entire view | Grows unreadable; every change touches it | Child `POM` classes per dialog/panel, composed by the parent |
 | `expect` inside a `for` over views, rows or other repeated elements | Stops at the first failure; zero iterations pass silently; the list of what is on screen never appears in the report | A list-aware matcher on the repeated locator, or a page-object read helper + `expect.poll` |
-| `test` / `test.describe` / `test.use` inside a `for` over users, seeds or other fixture tables | The cases exist only implicitly; one cannot be found, read or run on its own | One describe block per case, written out |
+| `test` / `test.describe` / `test.use` inside a `for` over users or other fixture tables | The cases exist only implicitly; one cannot be found, read or run on its own | One describe block per case, written out |
 | `expect` inside a page object or fixture | Hides what the test asserts; a failure is reported as an assertion instead of a setup problem | Return locators; wait with `waitFor()`; assert in the spec |
 | Test data as defaults inside a page object | Same data problem the Testing Standards forbid in specs | Pass fixture values in |

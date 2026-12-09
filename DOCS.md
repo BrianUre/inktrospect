@@ -8,7 +8,7 @@
 
 The rules that apply to every file written or modified in any project that adopts these guidelines.
 
-- [Coding Standards](docs/coding-standards.md) — TypeScript conventions, naming, error handling, testing, libraries, module organization, and all technology-specific rules.
+- [Coding Standards](docs/coding-standards.md) — TypeScript conventions, naming, error handling (visible errors over silent loss), JSDoc, data access, testing, libraries, module organization, and all technology-specific rules (React, Next.js, NestJS, Tailwind, ...).
 
 ---
 
@@ -26,7 +26,10 @@ Each skill doc defines a role, its responsibilities, what it owns, patterns to f
 
 ## Testing Guides
 
-- [Testing Standards](docs/testing/testing-standards.md) — technology-agnostic testing strategy: fixtures/mocks in their own files, black-box and minimal-assertion style, the setup/act/assert/cleanup test case structure. Read this first, for any kind of test, in any stack.
+- [Testing Standards](docs/testing/testing-standards.md) — technology-agnostic testing strategy: fixtures/mocks in their own files, black-box and minimal-assertion style, assertions that read as sentences, the test context (a test receives its rows, callers and page objects from named context fixtures; a `describe` states one precondition), the setup/act/assert/cleanup test case structure, test IDs and the test plan that follows the suite. Read this first, for any kind of test, in any stack.
+- [Backend Unit Testing](docs/testing/backend-unit-testing.md) — the standards above applied to unit testing NestJS controllers and services: central test folders, a unit test context that builds the module and its mocks, guard overrides as options, ID-led test names. Illustrative of one stack, not a separate set of rules.
+- [Backend Integration Testing](docs/testing/backend-integration-testing.md) — the standards above applied to a backend's integration suite: what is real and what is faked, the rows / options / handles a test receives from its context, the test database class (`insert…`, `mark…`, `read…`) that is the only way specs touch the database, per-test cleanup, waiting for background work, one spec per subject.
+- [Test Context for Jest](docs/testing/test-context-for-jest.md) — copyable reference implementation of the test context for Jest, which has no fixtures of its own: `defineTestContext`, Playwright-style fixtures with names read from the test's parameters, options per `describe`, reverse-order cleanup.
 - [Playwright End-to-End Testing](docs/testing/playwright-e2e.md) — the standards above applied to the e2e suite: locate by test ID (never by hard-coded text), the single `TEST_IDS` registry shared by components and tests, the modular Page Object Model, and how the fixture chain and global setup are wired.
 
 ---
@@ -58,8 +61,9 @@ Portable skills under `.claude/skills/`. Each role skill loads its skill doc abo
 1. **Starting any work?** Read [Coding Standards](docs/coding-standards.md) first.
 2. **Building a component?** Read [Frontend Designer](docs/skills/skill-frontend-designer.md).
 3. **Adding business logic, types, or Server Actions?** Read [Business Logic Engineer](docs/skills/skill-business-logic.md).
-4. **Writing any kind of test?** Read [Testing Standards](docs/testing/testing-standards.md), then [Playwright End-to-End Testing](docs/testing/playwright-e2e.md) for e2e.
-5. **Reviewing or finishing work?** Read [Reviewer](docs/skills/skill-reviewer.md) and run the checklist.
+4. **Writing any kind of test?** Read [Testing Standards](docs/testing/testing-standards.md), then [Backend Unit Testing](docs/testing/backend-unit-testing.md) or [Backend Integration Testing](docs/testing/backend-integration-testing.md) for a backend (copy [Test Context for Jest](docs/testing/test-context-for-jest.md) into the suite first), or [Playwright End-to-End Testing](docs/testing/playwright-e2e.md) for e2e.
+5. **No precedent in the code for what you are about to build?** Ask before deciding (see "Uncovered patterns" in [Coding Standards](docs/coding-standards.md#decision-making)).
+6. **Reviewing or finishing work?** Read [Reviewer](docs/skills/skill-reviewer.md) and run the checklist.
 
 ---
 

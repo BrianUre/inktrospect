@@ -1,9 +1,9 @@
-import type { Database } from "@/types/database";
 import type { Result } from "@/types/result";
 
 import type { CommunityActionError, CommunityFieldErrorCode } from "./errors";
 
-type Language = Database["public"]["Enums"]["language"];
+/** The languages prompts are written in; matches the database's `language` enum. */
+type Language = "en" | "es" | "fr";
 
 interface CategoryInterface {
   id: number;
@@ -32,6 +32,12 @@ interface PromptFiltersInterface {
   categoryId: number | null;
   /** Only the app collection has tags. */
   tagId: number | null;
+}
+
+/** What the filter menu offers: every category, and the collection's popular tags. */
+interface PromptFilterOptionsInterface {
+  categories: CategoryInterface[];
+  tags: TagInterface[];
 }
 
 /** A prompt in the community deck, with what the reader can do with it. */
@@ -75,6 +81,7 @@ export type {
   CommunityPromptInterface,
   CommunityViewerInterface,
   Language,
+  PromptFilterOptionsInterface,
   PromptFiltersInterface,
   PromptInterface,
   TagInterface,

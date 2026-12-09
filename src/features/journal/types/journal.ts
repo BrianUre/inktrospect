@@ -1,9 +1,10 @@
-import type { Database } from "@/types/database";
 import type { Result } from "@/types/result";
 
-type JournalKeyKind = Database["public"]["Enums"]["journal_key_kind"];
+/** The ways to unlock a journal; matches the database's `journal_key_kind` enum. */
+type JournalKeyKind = "recovery" | "passphrase" | "passkey";
 
-type JournalLanguage = Database["public"]["Enums"]["language"];
+/** The language of a prompt an entry answers; matches the database's `language` enum. */
+type JournalLanguage = "en" | "es" | "fr";
 
 /** Argon2id cost parameters, stored with the passphrase slot so they can be raised later. */
 interface Argon2ParamsInterface {

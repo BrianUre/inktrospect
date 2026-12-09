@@ -4,7 +4,7 @@ import { databaseErrors, errorCodes } from "../fixtures/journal-fixtures";
 import { toJournalWriteFailure } from "./journal-write-failure";
 
 describe("toJournalWriteFailure", () => {
-  it("a rate-limit SQLSTATE becomes a rate-limit error", () => {
+  it("a rate-limited write becomes a rate-limit error", () => {
     // Act
     const failure = toJournalWriteFailure(databaseErrors.rateLimited);
 
@@ -12,7 +12,7 @@ describe("toJournalWriteFailure", () => {
     expect(failure.code).toBe(errorCodes.rateLimited);
   });
 
-  it("a limit SQLSTATE becomes a limit-reached error", () => {
+  it("a write past the limit becomes a limit-reached error", () => {
     // Act
     const failure = toJournalWriteFailure(databaseErrors.limitReached);
 
@@ -20,7 +20,7 @@ describe("toJournalWriteFailure", () => {
     expect(failure.code).toBe(errorCodes.limitReached);
   });
 
-  it("a missing-journal SQLSTATE becomes a journal-changed error", () => {
+  it("a write that conflicts with the journal's mode becomes a journal-changed error", () => {
     // Act
     const failure = toJournalWriteFailure(databaseErrors.noJournal);
 
@@ -36,7 +36,7 @@ describe("toJournalWriteFailure", () => {
     expect(failure.code).toBe(errorCodes.notFound);
   });
 
-  it("any other database error becomes a save failure", () => {
+  it("any other failure becomes a save failure", () => {
     // Act
     const failure = toJournalWriteFailure(databaseErrors.other);
 

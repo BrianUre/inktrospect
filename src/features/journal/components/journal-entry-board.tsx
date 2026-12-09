@@ -1,11 +1,8 @@
 import { notFound } from "next/navigation";
 import type { ReactElement } from "react";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 
-import { getJournalEntry } from "../api/get-journal-entry";
-import { getJournalKeys } from "../api/get-journal-keys";
-import { getJournalOwner } from "../api/get-journal-owner";
 import { parseJournalId } from "../utils/journal-input";
 import { ExistingJournalEntry } from "./existing-journal-entry";
 import { JournalGate } from "./journal-gate";
@@ -25,24 +22,24 @@ async function JournalEntryBoard({
     notFound();
   }
 
-  const supabase = await createClient();
-  const owner = await getJournalOwner(supabase);
+  const { session, journal } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (owner === null) {
+  if (user === null) {
     return <JournalPreview returnPath={`/journal/${id.value}`} />;
   }
 
   const [keys, entry] = await Promise.all([
-    getJournalKeys(supabase, owner.userId),
-    getJournalEntry(supabase, id.value),
+    journal.findKeysOf(user.id),
+    journal.findEntry(id.value),
   ]);
 
   if (!keys.ok) {
-    throw new Error(keys.error.userMessage);
+    throw new Error(keys.error.message);
   }
 
   if (!entry.ok) {
-    throw new Error(entry.error.userMessage);
+    throw new Error(entry.error.message);
   }
 
   // Missing, or someone else's: RLS makes the two look the same.
@@ -51,7 +48,7 @@ async function JournalEntryBoard({
   }
 
   return (
-    <JournalGate userId={owner.userId} slots={keys.value}>
+    <JournalGate userId={user.id} slots={keys.value}>
       <ExistingJournalEntry key={entry.value.id} entry={entry.value} />
     </JournalGate>
   );

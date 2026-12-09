@@ -12,16 +12,15 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { createClient } from "@/lib/supabase/client";
+import { getBrowserDataAccess } from "@/data-access/browser";
 
-import type { PromptFilterOptionsInterface } from "../api/get-prompt-filter-options";
-import { getCommunityPrompts } from "../api/get-community-prompts";
 import { useCommunityActions } from "../hooks/use-community-actions";
 import { usePromptDeck } from "../hooks/use-prompt-deck";
 import type {
   CommunityPromptInputInterface,
   CommunityPromptInterface,
   CommunityViewerInterface,
+  PromptFilterOptionsInterface,
   PromptFiltersInterface,
 } from "../types/prompt";
 import { getCommunityCopy } from "../utils/community-copy";
@@ -52,7 +51,6 @@ function CommunityPromptDeck({
   viewer,
   signInHref,
 }: CommunityPromptDeckProps): ReactElement {
-  const [supabase] = useState(createClient);
   const [isSharing, setIsSharing] = useState(false);
   const copy = getCommunityCopy(filters.language);
   const uiCopy = getUiCopy(filters.language);
@@ -60,8 +58,11 @@ function CommunityPromptDeck({
 
   const loadBatch = useCallback(
     (excludeIds: number[]) =>
-      getCommunityPrompts(supabase, { filters, excludeIds }),
-    [supabase, filters],
+      getBrowserDataAccess().communityPrompts.dealCommunityPrompts({
+        filters,
+        excludeIds,
+      }),
+    [filters],
   );
   const deck = usePromptDeck({
     initialPrompts,

@@ -1,13 +1,3 @@
-class InspoFetchError {
-  readonly code = "INSPO_FETCH_FAILED" as const;
-
-  constructor(public readonly cause: string) {}
-
-  get userMessage(): string {
-    return "We couldn't load your ideas right now. Please try again.";
-  }
-}
-
 class InvalidInspoIdeaInputError {
   readonly code = "INVALID_INSPO_IDEA_INPUT" as const;
 
@@ -84,7 +74,6 @@ type InspoActionError =
 
 export {
   InspoBacklogFullError,
-  InspoFetchError,
   InspoIdeaNotFoundError,
   InspoIdeaSaveError,
   InspoRateLimitError,

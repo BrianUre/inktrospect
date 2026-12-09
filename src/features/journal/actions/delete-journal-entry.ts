@@ -1,9 +1,8 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getJournalOwner } from "../api/get-journal-owner";
 import { NotSignedInError } from "../types/errors";
 import type { JournalActionResult } from "../types/journal";
 import { toJournalActionFailure } from "../utils/journal-action-failure";
@@ -19,23 +18,17 @@ async function deleteJournalEntry(
     return toJournalActionFailure(id.error);
   }
 
-  const supabase = await createClient();
-  const owner = await getJournalOwner(supabase);
+  const { session, journal } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (owner === null) {
+  if (user === null) {
     return toJournalActionFailure(new NotSignedInError());
   }
 
-  // RLS limits the delete to the caller's own entries; selecting it back proves a row went.
-  const { error } = await supabase
-    .from("journal_entries")
-    .delete()
-    .eq("id", id.value)
-    .select("id")
-    .single();
+  const deleted = await journal.deleteEntry(id.value);
 
-  if (error) {
-    return toJournalActionFailure(toJournalWriteFailure(error));
+  if (!deleted.ok) {
+    return toJournalActionFailure(toJournalWriteFailure(deleted.error));
   }
 
   return ok(null);

@@ -1,9 +1,8 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getSignedInUserId } from "../api/get-signed-in-user-id";
 import { NotSignedInError, PromptUnavailableError } from "../types/errors";
 import type { CommunityActionResult } from "../types/prompt";
 import { toCommunityActionFailure } from "../utils/community-action-failure";
@@ -22,23 +21,20 @@ async function deleteCommunityPrompt({
     return toCommunityActionFailure(id.error);
   }
 
-  const supabase = await createClient();
-  const userId = await getSignedInUserId(supabase);
+  const { session, communityPrompts } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (userId === null) {
+  if (user === null) {
     return toCommunityActionFailure(new NotSignedInError());
   }
 
-  const { data: isDeleted, error } = await supabase.rpc(
-    "delete_community_prompt",
-    { target_prompt_id: id.value },
-  );
+  const isDeleted = await communityPrompts.deleteOwnCommunityPrompt(id.value);
 
-  if (error) {
-    return toCommunityActionFailure(toCommunityWriteFailure(error));
+  if (!isDeleted.ok) {
+    return toCommunityActionFailure(toCommunityWriteFailure(isDeleted.error));
   }
 
-  if (!isDeleted) {
+  if (!isDeleted.value) {
     return toCommunityActionFailure(new PromptUnavailableError());
   }
 

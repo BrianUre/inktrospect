@@ -9,8 +9,8 @@ import { Chip } from "@/components/ui/chip";
 import { panelReveal } from "@/lib/animations/variants";
 import { cn } from "@/utils/cn";
 
-import type { PromptFilterOptionsInterface } from "../api/get-prompt-filter-options";
 import { usePromptFilters } from "../hooks/use-prompt-filters";
+import type { PromptFilterOptionsInterface } from "../types/prompt";
 import { getUiCopy } from "../utils/ui-copy";
 import { Inkie } from "./inkie";
 

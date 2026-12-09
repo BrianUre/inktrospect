@@ -1,3 +1,5 @@
+import type { DataAccessError } from "@/data-access/data-access-error";
+
 import {
   InspoBacklogFullError,
   InspoIdeaNotFoundError,
@@ -6,35 +8,23 @@ import {
   type InspoWriteFailure,
 } from "../types/errors";
 
-interface DatabaseErrorInterface {
-  code: string;
-  message: string;
-}
-
-/** SQLSTATEs raised by `enforce_inspo_idea_limits` in the inspo migration. */
-const RATE_LIMITED_CODE = "IN429";
-const BACKLOG_FULL_CODE = "IN413";
-
-/** PostgREST's code for `.single()` matching no row: under RLS, a missing or someone else's idea. */
-const NO_ROW_CODE = "PGRST116";
-
-function toInspoWriteFailure({
-  code,
-  message,
-}: DatabaseErrorInterface): InspoWriteFailure {
-  if (code === RATE_LIMITED_CODE) {
-    return new InspoRateLimitError();
+/**
+ * What a refused idea write means to the user. Called by the Inspo Server Actions.
+ * @param error The data-access failure.
+ * @returns The Inspo error to report.
+ */
+function toInspoWriteFailure(error: DataAccessError): InspoWriteFailure {
+  switch (error.kind) {
+    case "rate-limited":
+      return new InspoRateLimitError();
+    case "limit-reached":
+      return new InspoBacklogFullError();
+    // Under RLS, a missing idea or someone else's.
+    case "not-found":
+      return new InspoIdeaNotFoundError();
+    default:
+      return new InspoIdeaSaveError(error.message);
   }
-
-  if (code === BACKLOG_FULL_CODE) {
-    return new InspoBacklogFullError();
-  }
-
-  if (code === NO_ROW_CODE) {
-    return new InspoIdeaNotFoundError();
-  }
-
-  return new InspoIdeaSaveError(message);
 }
 
 export { toInspoWriteFailure };

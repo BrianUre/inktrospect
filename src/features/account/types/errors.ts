@@ -1,13 +1,3 @@
-class AccountFetchError {
-  readonly code = "ACCOUNT_FETCH_FAILED" as const;
-
-  constructor(public readonly cause: string) {}
-
-  get userMessage(): string {
-    return "We couldn't load your account right now. Please try again.";
-  }
-}
-
 class InvalidProfileInputError {
   readonly code = "INVALID_PROFILE_INPUT" as const;
 
@@ -39,10 +29,5 @@ class ProfileUpdateError {
 type ProfileUpdateFailure =
   InvalidProfileInputError | NotSignedInError | ProfileUpdateError;
 
-export {
-  AccountFetchError,
-  InvalidProfileInputError,
-  NotSignedInError,
-  ProfileUpdateError,
-};
+export { InvalidProfileInputError, NotSignedInError, ProfileUpdateError };
 export type { ProfileUpdateFailure };

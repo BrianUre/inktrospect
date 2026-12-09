@@ -1,3 +1,5 @@
+import { DataAccessError } from "@/data-access/data-access-error";
+
 import type { CommunityPromptInterface } from "../types/prompt";
 import { buildPrompt } from "./prompt-fixtures";
 
@@ -129,30 +131,30 @@ const promptIds = {
   fractional: 1.5,
 };
 
-/** Errors as Supabase returns them from the community writes. */
+/** Errors as the data-access layer returns them from the community writes. */
 const databaseErrors = {
-  invalidInput: {
-    code: "IN422",
-    message: "A prompt is 10 to 500 characters long",
-  },
-  duplicate: { code: "IN409", message: "This prompt already exists" },
-  rateLimited: {
-    code: "IN429",
-    message: "Too many prompts submitted in the last hour",
-  },
-  refusedByPolicy: {
-    code: "42501",
-    message: "new row violates row-level security policy",
-  },
-  missingPrompt: {
-    code: "23503",
-    message: "insert or update violates foreign key constraint",
-  },
-  alreadyVoted: {
-    code: "23505",
-    message: "duplicate key value violates unique constraint",
-  },
-  unexpected: { code: "08006", message: "connection failure" },
+  invalidInput: new DataAccessError(
+    "invalid-input",
+    "A prompt is 10 to 500 characters long",
+  ),
+  duplicate: new DataAccessError("conflict", "This prompt already exists"),
+  rateLimited: new DataAccessError(
+    "rate-limited",
+    "Too many prompts submitted in the last hour",
+  ),
+  refusedByPolicy: new DataAccessError(
+    "forbidden",
+    "new row violates row-level security policy",
+  ),
+  missingPrompt: new DataAccessError(
+    "missing-reference",
+    "insert or update violates foreign key constraint",
+  ),
+  alreadyVoted: new DataAccessError(
+    "already-exists",
+    "duplicate key value violates unique constraint",
+  ),
+  unexpected: new DataAccessError("unknown", "connection failure"),
 };
 
 const failureCodes = {

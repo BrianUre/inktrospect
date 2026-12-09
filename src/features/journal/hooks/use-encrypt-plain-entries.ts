@@ -4,10 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { createClient } from "@/lib/supabase/client";
+import { getBrowserDataAccess } from "@/data-access/browser";
 
 import { convertJournalEntry } from "../actions/convert-journal-entry";
-import { getJournalEntry } from "../api/get-journal-entry";
 import { encryptJournalEntry } from "../crypto/entry-cipher";
 import type { PrivateJournalAccessInterface } from "../types/journal";
 import { isJournalEntryWriteTooLarge } from "../utils/journal-input";
@@ -29,7 +28,7 @@ async function encryptStoredEntry(
   entryId: string,
 ): Promise<boolean> {
   // Read with the browser's own session; RLS limits it to the user's entries.
-  const stored = await getJournalEntry(createClient(), entryId);
+  const stored = await getBrowserDataAccess().journal.findEntry(entryId);
 
   if (!stored.ok) {
     return false;

@@ -46,8 +46,6 @@ const promptCardRowMissingContent: unknown = {
   tags: [],
 };
 
-const invalidShapeErrorCode = "INVALID_PROMPT_SHAPE";
-
 const searchParams = {
   valid: { lang: "fr", category: "2", tag: "5" },
   malformed: {
@@ -99,7 +97,6 @@ export {
   deckSecondRound,
   defaultLanguage,
   firstPrompt,
-  invalidShapeErrorCode,
   parsedFilters,
   promptCardRowMissingContent,
   searchParams,

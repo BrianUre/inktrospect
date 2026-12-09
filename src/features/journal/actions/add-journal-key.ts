@@ -2,11 +2,9 @@
 
 import { refresh } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getJournalOwner } from "../api/get-journal-owner";
-import { isCurrentJournal } from "../api/is-current-journal";
 import { JournalChangedError, NotSignedInError } from "../types/errors";
 import type { JournalActionResult } from "../types/journal";
 import { toJournalActionFailure } from "../utils/journal-action-failure";
@@ -33,30 +31,21 @@ async function addJournalKey(
     return toJournalActionFailure(slot.error);
   }
 
-  const supabase = await createClient();
-  const owner = await getJournalOwner(supabase);
+  const { session, journal } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (owner === null) {
+  if (user === null) {
     return toJournalActionFailure(new NotSignedInError());
   }
 
-  if (!(await isCurrentJournal(supabase, vaultId.value))) {
+  if (!(await journal.isCurrentVault(vaultId.value))) {
     return toJournalActionFailure(new JournalChangedError());
   }
 
-  const { error } = await supabase.from("journal_keys").insert({
-    kind: slot.value.kind,
-    wrapped_key: slot.value.wrappedKey,
-    iv: slot.value.iv,
-    salt: slot.value.salt,
-    kdf_params:
-      slot.value.kdfParams === null ? null : { ...slot.value.kdfParams },
-    credential_id: slot.value.credentialId,
-    label: slot.value.label,
-  });
+  const added = await journal.addKey(slot.value);
 
-  if (error) {
-    return toJournalActionFailure(toJournalWriteFailure(error));
+  if (!added.ok) {
+    return toJournalActionFailure(toJournalWriteFailure(added.error));
   }
 
   refresh();

@@ -1,9 +1,7 @@
 import type { ReactElement } from "react";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 
-import { getJournalKeys } from "../api/get-journal-keys";
-import { getJournalOwner } from "../api/get-journal-owner";
 import { JournalGate } from "./journal-gate";
 import { JournalPreview } from "./journal-preview";
 import { NewJournalEntry } from "./new-journal-entry";
@@ -17,23 +15,23 @@ interface JournalNewBoardProps {
 async function JournalNewBoard({
   markIdeaDone,
 }: JournalNewBoardProps): Promise<ReactElement> {
-  const supabase = await createClient();
-  const owner = await getJournalOwner(supabase);
+  const { session, journal } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
   // What the entry answers lives in the fragment, which never reaches the server,
   // so sign-in returns to a blank entry.
-  if (owner === null) {
+  if (user === null) {
     return <JournalPreview returnPath="/journal/new" />;
   }
 
-  const keys = await getJournalKeys(supabase, owner.userId);
+  const keys = await journal.findKeysOf(user.id);
 
   if (!keys.ok) {
-    throw new Error(keys.error.userMessage);
+    throw new Error(keys.error.message);
   }
 
   return (
-    <JournalGate userId={owner.userId} slots={keys.value}>
+    <JournalGate userId={user.id} slots={keys.value}>
       <NewJournalEntry markIdeaDone={markIdeaDone} />
     </JournalGate>
   );

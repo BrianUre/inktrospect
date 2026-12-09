@@ -1,51 +1,40 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-
-import type { Database } from "@/types/database";
+import type { DataAccessError } from "@/data-access/data-access-error";
+import { getDataAccess } from "@/data-access/server";
 import { err, ok, type Result } from "@/types/result";
 
-import { PromptFetchError } from "../types/errors";
 import type {
-  CategoryInterface,
+  PromptFilterOptionsInterface,
   PromptFiltersInterface,
-  TagInterface,
 } from "../types/prompt";
 
 const POPULAR_TAG_LIMIT = 20;
 
-interface PromptFilterOptionsInterface {
-  categories: CategoryInterface[];
-  tags: TagInterface[];
-}
-
-async function getPromptFilterOptions(
-  supabase: SupabaseClient<Database>,
-  {
-    language,
-    collection,
-  }: Pick<PromptFiltersInterface, "language" | "collection">,
-): Promise<Result<PromptFilterOptionsInterface, PromptFetchError>> {
+/**
+ * What the filter menu offers for a collection. Called by the prompts page.
+ * @param filters The page's language and collection.
+ * @returns Every category, and the collection's most used tags.
+ */
+async function getPromptFilterOptions({
+  language,
+  collection,
+}: Pick<PromptFiltersInterface, "language" | "collection">): Promise<
+  Result<PromptFilterOptionsInterface, DataAccessError>
+> {
+  const { prompts } = await getDataAccess();
   const [categories, tags] = await Promise.all([
-    supabase.rpc("get_categories", { target_language: language }),
-    supabase.rpc("get_popular_tags", {
-      target_language: language,
-      result_limit: POPULAR_TAG_LIMIT,
-      collection_slug: collection,
-    }),
+    prompts.findCategories(language),
+    prompts.findPopularTags({ language, collection, limit: POPULAR_TAG_LIMIT }),
   ]);
 
-  if (categories.error) {
-    return err(new PromptFetchError(categories.error.message));
+  if (!categories.ok) {
+    return err(categories.error);
   }
 
-  if (tags.error) {
-    return err(new PromptFetchError(tags.error.message));
+  if (!tags.ok) {
+    return err(tags.error);
   }
 
-  return ok({
-    categories: categories.data,
-    tags: tags.data.map(({ id, name }) => ({ id, name })),
-  });
+  return ok({ categories: categories.value, tags: tags.value });
 }
 
 export { getPromptFilterOptions };
-export type { PromptFilterOptionsInterface };

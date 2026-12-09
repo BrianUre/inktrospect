@@ -1,3 +1,5 @@
+import type { DataAccessError } from "@/data-access/data-access-error";
+
 import {
   JournalChangedError,
   JournalLimitReachedError,
@@ -7,40 +9,27 @@ import {
   type JournalWriteFailure,
 } from "../types/errors";
 
-interface DatabaseErrorInterface {
-  code: string;
-  message: string;
-}
-
-/** SQLSTATEs raised by the limit triggers in the journal migration. */
-const RATE_LIMITED_CODE = "IN429";
-const LIMIT_REACHED_CODE = "IN413";
-const NO_JOURNAL_CODE = "IN409";
-
-/** PostgREST's code for `.single()` matching no row: under RLS, a missing row or someone else's. */
-const NO_ROW_CODE = "PGRST116";
-
-function toJournalWriteFailure({
-  code,
-  message,
-}: DatabaseErrorInterface): JournalWriteFailure {
-  if (code === RATE_LIMITED_CODE) {
-    return new JournalRateLimitError();
+/**
+ * What a refused journal write means to the user. Called by the journal
+ * Server Actions.
+ * @param error The data-access failure.
+ * @returns The journal error to report.
+ */
+function toJournalWriteFailure(error: DataAccessError): JournalWriteFailure {
+  switch (error.kind) {
+    case "rate-limited":
+      return new JournalRateLimitError();
+    case "limit-reached":
+      return new JournalLimitReachedError();
+    // The journal was made private or reset since the page loaded.
+    case "conflict":
+      return new JournalChangedError();
+    // Under RLS, a missing row or someone else's.
+    case "not-found":
+      return new JournalNotFoundError();
+    default:
+      return new JournalSaveError(error.message);
   }
-
-  if (code === LIMIT_REACHED_CODE) {
-    return new JournalLimitReachedError();
-  }
-
-  if (code === NO_JOURNAL_CODE) {
-    return new JournalChangedError();
-  }
-
-  if (code === NO_ROW_CODE) {
-    return new JournalNotFoundError();
-  }
-
-  return new JournalSaveError(message);
 }
 
 export { toJournalWriteFailure };

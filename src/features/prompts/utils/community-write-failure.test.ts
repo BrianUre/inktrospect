@@ -7,7 +7,7 @@ import {
 } from "./community-write-failure";
 
 describe("toCommunityWriteFailure", () => {
-  it("invalid input from the database becomes an input error", () => {
+  it("input the database refused becomes an input error", () => {
     // Act
     const result = toCommunityWriteFailure(databaseErrors.invalidInput);
 
@@ -31,7 +31,7 @@ describe("toCommunityWriteFailure", () => {
     expect(result.code).toBe(failureCodes.rateLimited);
   });
 
-  it("a write refused by RLS means the prompt is unavailable", () => {
+  it("a write the database forbade means the prompt is unavailable", () => {
     // Act
     const result = toCommunityWriteFailure(databaseErrors.refusedByPolicy);
 

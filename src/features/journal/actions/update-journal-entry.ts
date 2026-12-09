@@ -1,14 +1,11 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getJournalOwner } from "../api/get-journal-owner";
-import { isCurrentJournal } from "../api/is-current-journal";
 import { JournalChangedError, NotSignedInError } from "../types/errors";
 import type { JournalActionResult } from "../types/journal";
 import { toJournalActionFailure } from "../utils/journal-action-failure";
-import { toJournalEntryColumns } from "../utils/journal-entry-columns";
 import { parseJournalEntryWrite } from "../utils/journal-input";
 import { toJournalWriteFailure } from "../utils/journal-write-failure";
 
@@ -25,33 +22,27 @@ async function updateJournalEntry(
     return toJournalActionFailure(input.error);
   }
 
-  const supabase = await createClient();
-  const owner = await getJournalOwner(supabase);
+  const { session, journal } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (owner === null) {
+  if (user === null) {
     return toJournalActionFailure(new NotSignedInError());
   }
 
   if (
     input.value.form === "encrypted" &&
-    !(await isCurrentJournal(supabase, input.value.vaultId))
+    !(await journal.isCurrentVault(input.value.vaultId))
   ) {
     return toJournalActionFailure(new JournalChangedError());
   }
 
-  // RLS limits the update to the caller's own entries; selecting it back proves a row changed.
-  const { data, error } = await supabase
-    .from("journal_entries")
-    .update(toJournalEntryColumns(input.value))
-    .eq("id", input.value.id)
-    .select("updated_at")
-    .single();
+  const updatedAt = await journal.updateEntry(input.value);
 
-  if (error) {
-    return toJournalActionFailure(toJournalWriteFailure(error));
+  if (!updatedAt.ok) {
+    return toJournalActionFailure(toJournalWriteFailure(updatedAt.error));
   }
 
-  return ok({ updatedAt: data.updated_at });
+  return ok({ updatedAt: updatedAt.value });
 }
 
 export { updateJournalEntry };

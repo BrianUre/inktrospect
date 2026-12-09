@@ -2,24 +2,22 @@ import type { Metadata } from "next";
 import { Suspense, type ReactElement } from "react";
 
 import { SiteHeader } from "@/components/layout/site-header";
-import { getAccount } from "@/features/account/api/get-account";
+import { getDataAccess } from "@/data-access/server";
+import { getCurrentAccount } from "@/features/account/api/get-current-account";
 import {
   AccountMenuSection,
   AccountMenuSectionSkeleton,
 } from "@/features/account/components/account-menu-section";
 import { UserMenu } from "@/features/account/components/user-menu";
 import { UserMenuSkeleton } from "@/features/account/components/user-menu-skeleton";
-import type { PromptFilterOptionsInterface } from "@/features/prompts/api/get-prompt-filter-options";
-import { getCommunityPrompts } from "@/features/prompts/api/get-community-prompts";
-import { getDailyPrompt } from "@/features/prompts/api/get-daily-prompt";
 import { getPromptFilterOptions } from "@/features/prompts/api/get-prompt-filter-options";
-import { getRandomPrompts } from "@/features/prompts/api/get-random-prompts";
 import { CollectionSwitch } from "@/features/prompts/components/collection-switch";
 import { CommunityPromptDeck } from "@/features/prompts/components/community-prompt-deck";
 import { LanguageMenuSection } from "@/features/prompts/components/language-menu-section";
 import { LanguageSwitcher } from "@/features/prompts/components/language-switcher";
 import { PromptDeck } from "@/features/prompts/components/prompt-deck";
 import type {
+  PromptFilterOptionsInterface,
   PromptFiltersInterface,
   PromptInterface,
 } from "@/features/prompts/types/prompt";
@@ -29,37 +27,33 @@ import {
   hasActiveFilters,
   parsePromptFilters,
 } from "@/features/prompts/utils/prompt-filters";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Prompts — Inktrospect",
 };
 
-type ServerClient = Awaited<ReturnType<typeof createClient>>;
-
 interface CollectionViewProps {
-  supabase: ServerClient;
   filters: PromptFiltersInterface;
   filterOptions: PromptFilterOptionsInterface;
 }
 
 /** Our prompts: an endless shuffled deck, led by the prompt of the day. */
 async function AppPromptDeck({
-  supabase,
   filters,
   filterOptions,
 }: CollectionViewProps): Promise<ReactElement> {
   // The prompt of the day only leads an unfiltered deck; a filtered deck should match its filters.
   const shouldShowDailyPrompt = !hasActiveFilters(filters);
 
+  const { prompts } = await getDataAccess();
   const [randomPrompts, dailyPrompt] = await Promise.all([
-    getRandomPrompts(supabase, { filters }),
-    shouldShowDailyPrompt ? getDailyPrompt(supabase, filters.language) : null,
+    prompts.dealAppPrompts({ filters }),
+    shouldShowDailyPrompt ? prompts.findDailyPrompt(filters.language) : null,
   ]);
 
   // Infrastructure failure: let the route's error boundary offer a retry.
   if (!randomPrompts.ok) {
-    throw new Error(randomPrompts.error.userMessage);
+    throw new Error(randomPrompts.error.message);
   }
 
   const leadingPrompt = dailyPrompt?.ok ? dailyPrompt.value : null;
@@ -81,21 +75,21 @@ async function AppPromptDeck({
 
 /** The community's prompts: the same deck, with votes, authors and a way in to share one. */
 async function CommunityPrompts({
-  supabase,
   filters,
   filterOptions,
 }: CollectionViewProps): Promise<ReactElement> {
+  const { communityPrompts } = await getDataAccess();
   const [prompts, account] = await Promise.all([
-    getCommunityPrompts(supabase, { filters }),
-    getAccount(supabase),
+    communityPrompts.dealCommunityPrompts({ filters }),
+    getCurrentAccount(),
   ]);
 
   if (!prompts.ok) {
-    throw new Error(prompts.error.userMessage);
+    throw new Error(prompts.error.message);
   }
 
   if (!account.ok) {
-    throw new Error(account.error.userMessage);
+    throw new Error(account.error.message);
   }
 
   // Sign-in brings the visitor back to the community deck they were reading.
@@ -124,11 +118,10 @@ export default async function PromptsPage({
   searchParams,
 }: PageProps<"/prompts">): Promise<ReactElement> {
   const filters = parsePromptFilters(await searchParams);
-  const supabase = await createClient();
-  const filterOptions = await getPromptFilterOptions(supabase, filters);
+  const filterOptions = await getPromptFilterOptions(filters);
 
   if (!filterOptions.ok) {
-    throw new Error(filterOptions.error.userMessage);
+    throw new Error(filterOptions.error.message);
   }
 
   const CollectionView =
@@ -155,11 +148,7 @@ export default async function PromptsPage({
         <div className="flex justify-center px-4 pt-2 pb-4">
           <CollectionSwitch />
         </div>
-        <CollectionView
-          supabase={supabase}
-          filters={filters}
-          filterOptions={filterOptions.value}
-        />
+        <CollectionView filters={filters} filterOptions={filterOptions.value} />
       </main>
     </>
   );

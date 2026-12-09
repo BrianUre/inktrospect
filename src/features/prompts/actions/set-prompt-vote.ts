@@ -1,9 +1,8 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getSignedInUserId } from "../api/get-signed-in-user-id";
 import { NotSignedInError } from "../types/errors";
 import type { CommunityActionResult } from "../types/prompt";
 import { toCommunityActionFailure } from "../utils/community-action-failure";
@@ -29,24 +28,19 @@ async function setPromptVote({
     return toCommunityActionFailure(id.error);
   }
 
-  const supabase = await createClient();
-  const userId = await getSignedInUserId(supabase);
+  const { session, communityPrompts } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (userId === null) {
+  if (user === null) {
     return toCommunityActionFailure(new NotSignedInError());
   }
 
-  // `user_id` defaults to the caller in the database; RLS checks it, and that the prompt is someone else's.
-  const { error } = hasVoted
-    ? await supabase.from("prompt_votes").insert({ prompt_id: id.value })
-    : await supabase
-        .from("prompt_votes")
-        .delete()
-        .eq("prompt_id", id.value)
-        .eq("user_id", userId);
+  const voted = hasVoted
+    ? await communityPrompts.castVote(id.value)
+    : await communityPrompts.withdrawVote(id.value, user.id);
 
-  if (error && !isAlreadyDone(error)) {
-    return toCommunityActionFailure(toCommunityWriteFailure(error));
+  if (!voted.ok && !isAlreadyDone(voted.error)) {
+    return toCommunityActionFailure(toCommunityWriteFailure(voted.error));
   }
 
   return ok(null);

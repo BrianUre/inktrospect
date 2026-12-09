@@ -7,8 +7,11 @@ import type { Database } from "@/types/database";
 /**
  * Refreshes an expiring session before the request reaches a page. Server
  * Components can't write cookies, so this is where refreshed tokens are saved.
+ * Called by the proxy (`src/proxy.ts`) on every request.
+ * @param request The incoming request, whose cookies carry the session.
+ * @returns The response to continue with, carrying any refreshed cookies.
  */
-async function updateSession(request: NextRequest): Promise<NextResponse> {
+async function refreshSession(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
@@ -45,4 +48,4 @@ async function updateSession(request: NextRequest): Promise<NextResponse> {
   return response;
 }
 
-export { updateSession };
+export { refreshSession };

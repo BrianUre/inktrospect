@@ -2,11 +2,9 @@
 
 import { refresh } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getJournalOwner } from "../api/get-journal-owner";
-import { isCurrentJournal } from "../api/is-current-journal";
 import { JournalChangedError, NotSignedInError } from "../types/errors";
 import type { JournalActionResult } from "../types/journal";
 import { toJournalActionFailure } from "../utils/journal-action-failure";
@@ -33,35 +31,21 @@ async function replaceJournalKey(
     return toJournalActionFailure(slot.error);
   }
 
-  const supabase = await createClient();
-  const owner = await getJournalOwner(supabase);
+  const { session, journal } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (owner === null) {
+  if (user === null) {
     return toJournalActionFailure(new NotSignedInError());
   }
 
-  if (!(await isCurrentJournal(supabase, vaultId.value))) {
+  if (!(await journal.isCurrentVault(vaultId.value))) {
     return toJournalActionFailure(new JournalChangedError());
   }
 
-  // A user has at most one slot of each of these kinds; RLS limits it to theirs,
-  // and selecting it back proves a row changed.
-  const { error } = await supabase
-    .from("journal_keys")
-    .update({
-      wrapped_key: slot.value.wrappedKey,
-      iv: slot.value.iv,
-      salt: slot.value.salt,
-      kdf_params:
-        slot.value.kdfParams === null ? null : { ...slot.value.kdfParams },
-    })
-    .eq("user_id", owner.userId)
-    .eq("kind", slot.value.kind)
-    .select("id")
-    .single();
+  const replaced = await journal.replaceKey(user.id, slot.value);
 
-  if (error) {
-    return toJournalActionFailure(toJournalWriteFailure(error));
+  if (!replaced.ok) {
+    return toJournalActionFailure(toJournalWriteFailure(replaced.error));
   }
 
   refresh();

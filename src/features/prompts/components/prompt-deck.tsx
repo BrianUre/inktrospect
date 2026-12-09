@@ -1,14 +1,16 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { type ReactElement, useCallback, useState } from "react";
+import { type ReactElement, useCallback } from "react";
 
-import { createClient } from "@/lib/supabase/client";
+import { getBrowserDataAccess } from "@/data-access/browser";
 
-import type { PromptFilterOptionsInterface } from "../api/get-prompt-filter-options";
-import { getRandomPrompts } from "../api/get-random-prompts";
 import { usePromptDeck } from "../hooks/use-prompt-deck";
-import type { PromptFiltersInterface, PromptInterface } from "../types/prompt";
+import type {
+  PromptFilterOptionsInterface,
+  PromptFiltersInterface,
+  PromptInterface,
+} from "../types/prompt";
 import { getUiCopy } from "../utils/ui-copy";
 import { PromptBadge, PromptCard } from "./prompt-card";
 import { PromptCarousel } from "./prompt-carousel";
@@ -30,13 +32,12 @@ function PromptDeck({
   filters,
   filterOptions,
 }: PromptDeckProps): ReactElement {
-  const [supabase] = useState(createClient);
   const copy = getUiCopy(filters.language);
 
   const loadBatch = useCallback(
     (excludeIds: number[]) =>
-      getRandomPrompts(supabase, { filters, excludeIds }),
-    [supabase, filters],
+      getBrowserDataAccess().prompts.dealAppPrompts({ filters, excludeIds }),
+    [filters],
   );
   const deck = usePromptDeck({
     initialPrompts,

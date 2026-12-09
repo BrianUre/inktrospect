@@ -4,7 +4,7 @@ import { databaseError, writeFailureCode } from "../fixtures/inspo-fixtures";
 import { toInspoWriteFailure } from "./inspo-write-failure";
 
 describe("toInspoWriteFailure", () => {
-  it("a rate-limit error from the database becomes a rate-limit failure", () => {
+  it("a rate-limited write becomes a rate-limit failure", () => {
     // Act
     const failure = toInspoWriteFailure(databaseError.rateLimited);
 
@@ -12,7 +12,7 @@ describe("toInspoWriteFailure", () => {
     expect(failure.code).toBe(writeFailureCode.rateLimited);
   });
 
-  it("a full-backlog error from the database becomes a backlog-full failure", () => {
+  it("a write past the backlog limit becomes a backlog-full failure", () => {
     // Act
     const failure = toInspoWriteFailure(databaseError.backlogFull);
 
@@ -28,7 +28,7 @@ describe("toInspoWriteFailure", () => {
     expect(failure.code).toBe(writeFailureCode.notFound);
   });
 
-  it("any other database error becomes a generic save failure", () => {
+  it("any other failure becomes a generic save failure", () => {
     // Act
     const failure = toInspoWriteFailure(databaseError.unexpected);
 

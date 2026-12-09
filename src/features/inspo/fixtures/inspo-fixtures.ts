@@ -1,3 +1,5 @@
+import { DataAccessError } from "@/data-access/data-access-error";
+
 import type { InspoIdeaInterface } from "../types/inspo";
 
 const title = {
@@ -36,16 +38,16 @@ const invalidIdeaIds: unknown[] = ["abc", "0", -1, 1.5, null, ["42"]];
 const invalidIdeaIdCode = "INVALID_INSPO_IDEA_ID";
 
 const databaseError = {
-  rateLimited: {
-    code: "IN429",
-    message: "Too many ideas added in the last minute",
-  },
-  backlogFull: { code: "IN413", message: "The idea backlog is full" },
-  noRow: {
-    code: "PGRST116",
-    message: "JSON object requested, 0 rows returned",
-  },
-  unexpected: { code: "08006", message: "connection failure" },
+  rateLimited: new DataAccessError(
+    "rate-limited",
+    "Too many ideas added in the last minute",
+  ),
+  backlogFull: new DataAccessError("limit-reached", "The idea backlog is full"),
+  noRow: new DataAccessError(
+    "not-found",
+    "JSON object requested, 0 rows returned",
+  ),
+  unexpected: new DataAccessError("unknown", "connection failure"),
 };
 
 const writeFailureCode = {

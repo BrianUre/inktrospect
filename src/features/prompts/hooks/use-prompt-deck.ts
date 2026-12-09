@@ -3,13 +3,13 @@
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import type { DataAccessError } from "@/data-access/data-access-error";
 import {
   PROMPT_SLIDE_DISTANCE,
   type PromptSlideCustomInterface,
 } from "@/lib/animations/variants";
 import type { Result } from "@/types/result";
 
-import type { PromptError } from "../types/errors";
 import type { PromptInterface } from "../types/prompt";
 import {
   appendBatch,
@@ -28,7 +28,7 @@ interface UsePromptDeckOptions<T extends PromptInterface> {
   /** True when the first batch already held every prompt matching the filters. */
   isFirstRoundComplete: boolean;
   /** Fetches the next batch, skipping the prompts already dealt this round. */
-  loadBatch: (excludeIds: number[]) => Promise<Result<T[], PromptError>>;
+  loadBatch: (excludeIds: number[]) => Promise<Result<T[], DataAccessError>>;
   loadFailedMessage: string;
 }
 

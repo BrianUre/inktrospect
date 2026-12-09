@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { err, ok, type Result } from "@/types/result";
 
 import type { ProfileInputInterface } from "../types/account";
@@ -37,24 +37,20 @@ async function updateProfile(formData: FormData): Promise<UpdateProfileResult> {
     return toFailure(input.error);
   }
 
-  const supabase = await createClient();
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims.sub ?? null;
+  const { session, profiles } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (userId === null) {
+  if (user === null) {
     return toFailure(new NotSignedInError());
   }
 
-  // RLS limits the update to the caller's own row; selecting it back proves a row changed.
-  const { error } = await supabase
-    .from("profiles")
-    .update({ display_name: input.value.displayName })
-    .eq("id", userId)
-    .select("id")
-    .single();
+  const updated = await profiles.updateDisplayName(
+    user.id,
+    input.value.displayName,
+  );
 
-  if (error) {
-    return toFailure(new ProfileUpdateError(error.message));
+  if (!updated.ok) {
+    return toFailure(new ProfileUpdateError(updated.error.message));
   }
 
   // The header avatar shows the name too, so re-render the page around the form.

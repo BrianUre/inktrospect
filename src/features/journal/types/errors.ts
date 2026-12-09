@@ -52,18 +52,6 @@ class PasskeyPrfUnsupportedError {
   }
 }
 
-// Reads -----------------------------------------------------------------------
-
-class JournalFetchError {
-  readonly code = "JOURNAL_FETCH_FAILED" as const;
-
-  constructor(public readonly cause: string) {}
-
-  get userMessage(): string {
-    return "We couldn't load your journal right now. Please try again.";
-  }
-}
-
 // Server Actions --------------------------------------------------------------
 
 class InvalidJournalInputError {
@@ -155,7 +143,6 @@ export {
   InvalidRecoveryKeyError,
   JournalAlreadySetUpError,
   JournalChangedError,
-  JournalFetchError,
   JournalLimitReachedError,
   JournalNotFoundError,
   JournalRateLimitError,

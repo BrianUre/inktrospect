@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 
 /**
  * Ends the session on this device only; other devices stay signed in. The
@@ -8,8 +8,8 @@ import { createClient } from "@/lib/supabase/server";
  * from here, so nothing held in memory survives the sign-out.
  */
 async function signOut(): Promise<void> {
-  const supabase = await createClient();
-  await supabase.auth.signOut({ scope: "local" });
+  const { session } = await getDataAccess();
+  await session.signOutOnThisDevice();
 }
 
 export { signOut };

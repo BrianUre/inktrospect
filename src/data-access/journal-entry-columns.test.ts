@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   encryptedEntryWrite,
   plainEntryWrite,
-} from "../fixtures/journal-fixtures";
+} from "@/features/journal/fixtures/journal-fixtures";
+import { parseJournalEntryPreviewValue } from "@/features/journal/utils/journal-entry-payload";
+
 import {
   toJournalEntryColumns,
   toStoredEntryPart,
 } from "./journal-entry-columns";
-import { parseJournalEntryPreviewValue } from "./journal-entry-payload";
 
 describe("toJournalEntryColumns", () => {
   it("mapping a plain write sets the JSON columns and clears the ciphertext", () => {

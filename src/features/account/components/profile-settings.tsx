@@ -3,10 +3,9 @@ import { redirect } from "next/navigation";
 import type { ReactElement } from "react";
 
 import { SubmitButton } from "@/components/ui/submit-button";
-import { createClient } from "@/lib/supabase/server";
 
 import { signOut } from "../actions/sign-out";
-import { getAccount } from "../api/get-account";
+import { getCurrentAccount } from "../api/get-current-account";
 import { AccountAvatar } from "./account-avatar";
 import { ProfileForm } from "./profile-form";
 
@@ -14,12 +13,11 @@ const SIGN_IN_PATH = "/sign-in?next=%2Fprofile";
 
 /** The profile page body. Reads the session, so render it inside a `<Suspense>`. */
 async function ProfileSettings(): Promise<ReactElement> {
-  const supabase = await createClient();
-  const account = await getAccount(supabase);
+  const account = await getCurrentAccount();
 
   // Infrastructure failure: let the route's error boundary offer a retry.
   if (!account.ok) {
-    throw new Error(account.error.userMessage);
+    throw new Error(account.error.message);
   }
 
   if (account.value === null) {

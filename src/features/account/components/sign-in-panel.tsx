@@ -2,9 +2,7 @@ import { CircleAlert } from "lucide-react";
 import { redirect } from "next/navigation";
 import type { ReactElement } from "react";
 
-import { createClient } from "@/lib/supabase/server";
-
-import { getAccount } from "../api/get-account";
+import { getCurrentAccount } from "../api/get-current-account";
 import { resolveRedirectPath } from "../utils/redirect-path";
 import { resolveSignInErrorMessage } from "../utils/sign-in-error";
 import { GoogleSignInForm } from "./google-sign-in-form";
@@ -21,8 +19,7 @@ async function SignInPanel({
   const nextPath = resolveRedirectPath(next);
   const errorMessage = resolveSignInErrorMessage(error);
 
-  const supabase = await createClient();
-  const account = await getAccount(supabase);
+  const account = await getCurrentAccount();
 
   // Already signed in: there is nothing to do here.
   if (account.ok && account.value !== null) {

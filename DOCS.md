@@ -75,9 +75,10 @@ Portable skills under `.claude/skills/`. Each role skill loads its skill doc abo
 │   ├── app/                    # App Router (pages, layouts)
 │   ├── components/             # Shared reusable components (Frontend Designer)
 │   ├── config/                 # Environment validation, constants
+│   ├── data-access/            # The only code that uses the database client (stores)
 │   ├── features/               # Feature modules (Business Logic Engineer)
 │   │   └── <feature>/          # One folder per feature
-│   ├── lib/                    # Preconfigured libraries (Supabase, animations)
+│   ├── lib/                    # Preconfigured libraries (Supabase client, used only by data-access; animations)
 │   ├── types/                  # Shared types (Result, generated database types)
 │   └── utils/                  # Shared utilities (cn, etc.)
 ├── supabase/                   # Supabase project
@@ -95,6 +96,6 @@ Portable skills under `.claude/skills/`. Each role skill loads its skill doc abo
 ### Data Flow
 
 ```
-User → Next.js (Server Components) → Supabase Client SDK → Database (RLS enforced)
-User → Client Component (interactive) → Supabase Client SDK → Database (RLS enforced)
+User → Next.js (Server Components, Server Actions) → data-access stores → Supabase client → Database (RLS enforced)
+User → Client Component (interactive) → data-access stores → Supabase client → Database (RLS enforced)
 ```

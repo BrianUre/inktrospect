@@ -19,8 +19,11 @@ import {
 } from "@/lib/animations/variants";
 import { cn } from "@/utils/cn";
 
-import type { PromptFilterOptionsInterface } from "../api/get-prompt-filter-options";
-import type { PromptFiltersInterface, PromptInterface } from "../types/prompt";
+import type {
+  PromptFilterOptionsInterface,
+  PromptFiltersInterface,
+  PromptInterface,
+} from "../types/prompt";
 import { getCategoryTheme } from "../utils/category-theme";
 import { newEntryHref } from "../utils/new-entry-href";
 import { getUiCopy } from "../utils/ui-copy";

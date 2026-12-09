@@ -1,9 +1,8 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getSignedInUserId } from "../api/get-signed-in-user-id";
 import { NotSignedInError } from "../types/errors";
 import type { CommunityActionResult } from "../types/prompt";
 import { toCommunityActionFailure } from "../utils/community-action-failure";
@@ -25,19 +24,17 @@ async function reportPrompt({
     return toCommunityActionFailure(id.error);
   }
 
-  const supabase = await createClient();
-  const userId = await getSignedInUserId(supabase);
+  const { session, communityPrompts } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (userId === null) {
+  if (user === null) {
     return toCommunityActionFailure(new NotSignedInError());
   }
 
-  const { error } = await supabase
-    .from("prompt_reports")
-    .insert({ prompt_id: id.value });
+  const reported = await communityPrompts.reportPrompt(id.value);
 
-  if (error && !isAlreadyDone(error)) {
-    return toCommunityActionFailure(toCommunityWriteFailure(error));
+  if (!reported.ok && !isAlreadyDone(reported.error)) {
+    return toCommunityActionFailure(toCommunityWriteFailure(reported.error));
   }
 
   return ok(null);

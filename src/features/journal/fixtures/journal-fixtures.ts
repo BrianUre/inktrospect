@@ -1,3 +1,5 @@
+import { DataAccessError } from "@/data-access/data-access-error";
+
 import type {
   Argon2ParamsInterface,
   JournalDocument,
@@ -214,17 +216,17 @@ const errorCodes = {
 } as const;
 
 const databaseErrors = {
-  rateLimited: {
-    code: "IN429",
-    message: "Too many entries added in the last minute",
-  },
-  limitReached: { code: "IN413", message: "The journal is full" },
-  noJournal: { code: "IN409", message: "The journal has no recovery key" },
-  noRow: {
-    code: "PGRST116",
-    message: "JSON object requested, multiple (or no) rows returned",
-  },
-  other: { code: "23514", message: "new row violates check constraint" },
+  rateLimited: new DataAccessError(
+    "rate-limited",
+    "Too many entries added in the last minute",
+  ),
+  limitReached: new DataAccessError("limit-reached", "The journal is full"),
+  noJournal: new DataAccessError("conflict", "The journal has no recovery key"),
+  noRow: new DataAccessError(
+    "not-found",
+    "JSON object requested, multiple (or no) rows returned",
+  ),
+  other: new DataAccessError("unknown", "new row violates check constraint"),
 };
 
 export {

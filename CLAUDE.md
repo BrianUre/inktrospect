@@ -43,6 +43,19 @@ skill docs and vendor references this project follows.
   `reset_journal()`
 - `supabase/seed.sql`: local seed data: the Journalink prompt set (5 categories, 283 prompts × 3 languages,
   original ids kept, no tags yet), all in the `app` collection
+- `src/data-access/`: the data-access layer, the only code that touches the database client
+  (an ESLint rule refuses `@supabase/*`, `@/lib/supabase/*` and `@/types/database` anywhere
+  else). One store per domain (`SessionStore`, `ProfileStore`, `PromptStore`,
+  `CommunityPromptStore`, `InspoStore`, `JournalStore`), with methods named for what they do,
+  taking and returning the features' own types. `getDataAccess()` (`server.ts`, once per
+  render) serves pages, boards, Server Actions and the auth callback; `getBrowserDataAccess()`
+  (`browser.ts`) serves the decks' next batch and the journal's re-read while making it
+  private. Every failure is a `DataAccessError` with a provider-neutral `kind` (`not-found`,
+  `already-exists`, `conflict`, `rate-limited`, ...; SQLSTATEs are mapped in
+  `data-access-error.ts`), which each feature's `*-write-failure.ts` turns into its own error.
+  Row parsing (`prompt-rows.ts`, `journal-entry-columns.ts`) lives here too; `schema-types.ts`
+  checks the features' enum unions against the generated schema. `refresh-session.ts` is what
+  the proxy runs
 - `src/features/prompts/`: the prompts feature. `/prompts` deals the app deck
   (`prompt-deck.tsx`) or, with `?collection=community`, the community deck
   (`community-prompt-deck.tsx`), switched by `collection-switch.tsx`. Both compose
@@ -51,24 +64,22 @@ skill docs and vendor references this project follows.
   The community deck adds a "Community · by …" badge and the vote and report/delete controls on
   the card (`community-prompt-card.tsx`, `use-community-actions.ts`), and a share sheet whose
   new prompt is dealt in next
-  - `api/`: read functions that take a Supabase client, used by the server page and by the
-    client deck to load the next batch
+  - `api/get-prompt-filter-options.ts`: the filter menu's categories and popular tags
   - `actions/`: community writes (share, vote, report, delete own)
-  - `utils/`: pure domain logic (filters, deck rounds, parsing, community input and
-    error mapping); UI text in all three languages lives in `ui-copy.ts` / `community-copy.ts`,
+  - `utils/`: pure domain logic (filters, deck rounds, community input and error mapping); UI text in all three languages lives in `ui-copy.ts` / `community-copy.ts`,
     and actions return error codes that the client words in the page's language
   - `components/`, `hooks/`, `types/`, `fixtures/` (test data)
 - `src/features/account/`: Google sign-in, the header user menu and the profile page
-  (`api/get-account.ts`, `actions/` for sign-in/out and profile updates)
-- `src/features/inspo/`: the Inspo backlog at `/inspo` (`api/` reads, `actions/` for
+  (`api/get-current-account.ts`, the session plus the profile once per render; `actions/` for
+  sign-in/out and profile updates)
+- `src/features/inspo/`: the Inspo backlog at `/inspo` (`actions/` for
   create/update/complete/reopen/delete); visitors see a preview with a sign-in link
 - `src/features/journal/`: the journal at `/journal`, `/journal/new` and `/journal/[id]`
   - `crypto/`: browser-side only. Web Crypto AES-256-GCM, Argon2id via `hash-wasm`, WebAuthn
     PRF for passkeys, and `entry-codec.ts`, which reads either entry form and writes the one
     the journal's mode calls for
-  - `api/` reads and `actions/` writes (plain JSON or ciphertext, never decrypting);
-    `utils/` holds the pure parts (entry payload, input shapes, column mapping, recovery key
-    format)
+  - `actions/` writes (plain JSON or ciphertext, never decrypting); `utils/` holds the pure
+    parts (entry payload, input shapes, recovery key format)
   - `components/journal-key-provider.tsx`: holds the unlocked key in memory, mounted in the
     root layout so it survives client navigation; `journal-gate.tsx` provides the open
     journal (`useJournalAccess()`: standard, or private and unlocked) or shows the unlock
@@ -81,13 +92,16 @@ skill docs and vendor references this project follows.
   can offer "mark the idea as done" without importing Inspo. Cache Components keeps visited
   routes alive (hidden, state intact), so `new-journal-entry.tsx` starts a fresh draft once a
   saved new entry's page is hidden; otherwise the next new entry would reuse its id
-- `src/proxy.ts`: refreshes the Supabase session cookie on every request
+- `src/proxy.ts`: refreshes the session cookie on every request (`refreshSession`)
 - `src/app/auth/callback/route.ts`: exchanges the OAuth code for a session
 - `src/types/database.ts`: generated; regenerate with `npm run db:types`, never edit by hand
 
 ## Decisions
 
-- **Reads go through SQL functions (RPC)**, not table queries: random ordering, per-language
+- **Only `src/data-access/` talks to the database.** Pages, components, hooks and Server
+  Actions call a store's methods; none of them import the client or the generated types. A
+  new query is a new store method. Replacing Supabase means rewriting that folder only.
+- **Prompt reads go through SQL functions (RPC)**, not table queries: random ordering, per-language
   joins and tag aggregation belong in Postgres. They are `SECURITY INVOKER`, so RLS still applies.
 - **Content tables are read-only for `anon`/`authenticated`.** Writes need the service role
   (Supabase dashboard, seed or future admin tooling). The exception is user-owned data:
@@ -99,7 +113,7 @@ skill docs and vendor references this project follows.
 - **Profile and Inspo reads are plain table queries** under RLS; the RPC rule above is for
   prompt reads. Inspo ideas borrow the prompt categories (`category_id`, English names).
 - **Auth**: Supabase Auth with Google OAuth (PKCE, cookie session via `@supabase/ssr`).
-  Identity comes from `supabase.auth.getClaims()`, never `getSession()`. Anything reading the
+  Identity comes from `SessionStore.findSignedInUser()` (`getClaims()`, never `getSession()`). Anything reading the
   session renders inside `<Suspense>` (Cache Components), and every Server Action checks the
   session itself.
 - **Filter state is in the URL** (`?collection=&lang=&category=&tag=`); changing it
@@ -125,7 +139,8 @@ skill docs and vendor references this project follows.
   reporter stops seeing the prompt, and three reports set `hidden_at`, which hides it everywhere.
   Limits: 10 submissions per hour and 30 per day, 20 reports per day, duplicates (same text and
   language, any case) refused. Authors can delete a prompt while it's only in `community`.
-- `api/` holds read functions; `actions/` holds Server Actions (mutations).
+- A feature's `api/` holds read functions composed from several store calls (none exist for a
+  single call: the caller uses the store); `actions/` holds Server Actions (mutations).
 - **A journal is standard until the user makes it private** (exactly when it has a recovery
   key). Standard entries are plain JSON (`preview`, `body`) under RLS, readable by whoever runs
   the database, and the UI says so. Making it private saves the key slots, then the browser

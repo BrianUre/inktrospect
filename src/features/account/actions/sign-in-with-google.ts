@@ -3,13 +3,17 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 
 import { resolveRedirectPath } from "../utils/redirect-path";
 
 const SIGN_IN_FAILED_PATH = "/sign-in?error=sign-in-failed";
 
-/** Starts the Google OAuth flow; Supabase sends the user back to `/auth/callback`. */
+/**
+ * Starts the Google OAuth flow; Google sends the user back to `/auth/callback`.
+ * Called by the sign-in form.
+ * @param formData Carries `next`, where to land once signed in.
+ */
 async function signInWithGoogle(formData: FormData): Promise<never> {
   const next = resolveRedirectPath(formData.get("next"));
   // Browsers always send Origin with a Server Action POST, and Next.js rejects
@@ -23,17 +27,14 @@ async function signInWithGoogle(formData: FormData): Promise<never> {
   const callbackUrl = new URL("/auth/callback", origin);
   callbackUrl.searchParams.set("next", next);
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: callbackUrl.toString() },
-  });
+  const { session } = await getDataAccess();
+  const googleUrl = await session.startGoogleSignIn(callbackUrl.toString());
 
-  if (error) {
+  if (!googleUrl.ok) {
     redirect(SIGN_IN_FAILED_PATH);
   }
 
-  redirect(data.url);
+  redirect(googleUrl.value);
 }
 
 export { signInWithGoogle };

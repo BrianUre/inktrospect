@@ -2,10 +2,9 @@
 
 import { refresh } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getSignedInUserId } from "../api/get-signed-in-user-id";
 import { NotSignedInError } from "../types/errors";
 import type {
   InspoActionResult,
@@ -35,27 +34,17 @@ async function updateInspoIdea(
     return toInspoActionFailure(input.error);
   }
 
-  const supabase = await createClient();
-  const userId = await getSignedInUserId(supabase);
+  const { session, inspo } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (userId === null) {
+  if (user === null) {
     return toInspoActionFailure(new NotSignedInError());
   }
 
-  // RLS limits the update to the caller's own ideas; selecting it back proves a row changed.
-  const { error } = await supabase
-    .from("inspo_ideas")
-    .update({
-      title: input.value.title,
-      description: input.value.description,
-      category_id: input.value.categoryId,
-    })
-    .eq("id", id.value)
-    .select("id")
-    .single();
+  const written = await inspo.updateIdea(id.value, input.value);
 
-  if (error) {
-    return toInspoActionFailure(toInspoWriteFailure(error));
+  if (!written.ok) {
+    return toInspoActionFailure(toInspoWriteFailure(written.error));
   }
 
   refresh();

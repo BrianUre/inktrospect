@@ -1,14 +1,11 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getJournalOwner } from "../api/get-journal-owner";
-import { isCurrentJournal } from "../api/is-current-journal";
 import { JournalChangedError, NotSignedInError } from "../types/errors";
 import type { JournalActionResult } from "../types/journal";
 import { toJournalActionFailure } from "../utils/journal-action-failure";
-import { toJournalEntryColumns } from "../utils/journal-entry-columns";
 import { parseEncryptedJournalEntryWrite } from "../utils/journal-input";
 import { toJournalWriteFailure } from "../utils/journal-write-failure";
 
@@ -27,29 +24,24 @@ async function convertJournalEntry(
     return toJournalActionFailure(input.error);
   }
 
-  const supabase = await createClient();
-  const owner = await getJournalOwner(supabase);
+  const { session, journal } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (owner === null) {
+  if (user === null) {
     return toJournalActionFailure(new NotSignedInError());
   }
 
-  if (!(await isCurrentJournal(supabase, input.value.vaultId))) {
+  if (!(await journal.isCurrentVault(input.value.vaultId))) {
     return toJournalActionFailure(new JournalChangedError());
   }
 
-  const { data, error } = await supabase
-    .from("journal_entries")
-    .update(toJournalEntryColumns(input.value))
-    .eq("id", input.value.id)
-    .not("body", "is", null)
-    .select("id");
+  const isConverted = await journal.replacePlainEntry(input.value);
 
-  if (error) {
-    return toJournalActionFailure(toJournalWriteFailure(error));
+  if (!isConverted.ok) {
+    return toJournalActionFailure(toJournalWriteFailure(isConverted.error));
   }
 
-  return ok({ isConverted: data.length > 0 });
+  return ok({ isConverted: isConverted.value });
 }
 
 export { convertJournalEntry };

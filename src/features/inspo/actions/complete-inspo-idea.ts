@@ -2,10 +2,9 @@
 
 import { refresh } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getSignedInUserId } from "../api/get-signed-in-user-id";
 import { NotSignedInError } from "../types/errors";
 import type { InspoActionResult } from "../types/inspo";
 import { toInspoActionFailure } from "../utils/inspo-action-failure";
@@ -22,23 +21,17 @@ async function completeInspoIdea(
     return toInspoActionFailure(id.error);
   }
 
-  const supabase = await createClient();
-  const userId = await getSignedInUserId(supabase);
+  const { session, inspo } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (userId === null) {
+  if (user === null) {
     return toInspoActionFailure(new NotSignedInError());
   }
 
-  // RLS limits the update to the caller's own ideas; selecting it back proves a row changed.
-  const { error } = await supabase
-    .from("inspo_ideas")
-    .update({ completed_at: new Date().toISOString() })
-    .eq("id", id.value)
-    .select("id")
-    .single();
+  const written = await inspo.markIdeaDone(id.value, new Date().toISOString());
 
-  if (error) {
-    return toInspoActionFailure(toInspoWriteFailure(error));
+  if (!written.ok) {
+    return toInspoActionFailure(toInspoWriteFailure(written.error));
   }
 
   refresh();

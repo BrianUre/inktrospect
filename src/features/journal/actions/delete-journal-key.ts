@@ -2,10 +2,9 @@
 
 import { refresh } from "next/cache";
 
-import { createClient } from "@/lib/supabase/server";
+import { getDataAccess } from "@/data-access/server";
 import { ok } from "@/types/result";
 
-import { getJournalOwner } from "../api/get-journal-owner";
 import { NotSignedInError } from "../types/errors";
 import type { JournalActionResult } from "../types/journal";
 import { toJournalActionFailure } from "../utils/journal-action-failure";
@@ -22,22 +21,17 @@ async function deleteJournalKey(
     return toJournalActionFailure(id.error);
   }
 
-  const supabase = await createClient();
-  const owner = await getJournalOwner(supabase);
+  const { session, journal } = await getDataAccess();
+  const user = await session.findSignedInUser();
 
-  if (owner === null) {
+  if (user === null) {
     return toJournalActionFailure(new NotSignedInError());
   }
 
-  const { error } = await supabase
-    .from("journal_keys")
-    .delete()
-    .eq("id", id.value)
-    .select("id")
-    .single();
+  const deleted = await journal.deleteKey(id.value);
 
-  if (error) {
-    return toJournalActionFailure(toJournalWriteFailure(error));
+  if (!deleted.ok) {
+    return toJournalActionFailure(toJournalWriteFailure(deleted.error));
   }
 
   refresh();

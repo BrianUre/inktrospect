@@ -68,6 +68,30 @@ describe("toDataAccessError", () => {
     expect(error.kind).toBe(errorKinds.notFound);
   });
 
+  it("a refused email and password become an invalid-credentials error", () => {
+    // Act
+    const error = toDataAccessError(clientErrors.wrongPassword);
+
+    // Assert
+    expect(error.kind).toBe(errorKinds.invalidCredentials);
+  });
+
+  it("a sign-in before confirming the email becomes an email-not-confirmed error", () => {
+    // Act
+    const error = toDataAccessError(clientErrors.unconfirmedEmail);
+
+    // Assert
+    expect(error.kind).toBe(errorKinds.emailNotConfirmed);
+  });
+
+  it("the auth service's email limit becomes a rate-limited error", () => {
+    // Act
+    const error = toDataAccessError(clientErrors.tooManyEmails);
+
+    // Assert
+    expect(error.kind).toBe(errorKinds.rateLimited);
+  });
+
   it("an unrecognised SQLSTATE becomes an unknown error", () => {
     // Act
     const error = toDataAccessError(clientErrors.connectionFailure);

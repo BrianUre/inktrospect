@@ -22,7 +22,7 @@ export default function SignInPage({
               Welcome to Inktrospect
             </h1>
             <p className="text-slate-500">
-              Sign in or create your account with Google.
+              Sign in with Google, or with your email and password.
             </p>
           </div>
           <Suspense fallback={<SignInPanelSkeleton />}>

@@ -92,7 +92,8 @@ function ProfileForm({ account }: ProfileFormProps): ReactElement {
           aria-describedby="email-hint"
         />
         <p id="email-hint" className="text-xs text-slate-500">
-          Your email comes from your Google account.
+          Your email is the one you signed up with. It can&apos;t be changed
+          here.
         </p>
       </div>
 

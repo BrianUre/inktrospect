@@ -8,7 +8,7 @@ Inktrospect is a journaling app. This repository is its Next.js rewrite, startin
 feature worth keeping from the previous app (`../journalink`): **prompts**. A visitor browses
 journaling prompts one at a time, filters them by category or tag, and reads them in English,
 Spanish or French. The same deck also deals **community prompts**: prompts users share, upvote
-and report, next to our own **app prompts**. The prompts page is public; visitors can sign in with Google to get an
+and report, next to our own **app prompts**. The prompts page is public; visitors can sign in with Google or with an email and password to get an
 account and edit their profile. Signed-in users also get **Inspo**: a private backlog of ideas
 to journal about, captured during the week and ticked off once written about. And they get the
 **Journal**: entries written in a rich text editor, in answer to a prompt, an Inspo idea or
@@ -69,7 +69,8 @@ skill docs and vendor references this project follows.
   - `utils/`: pure domain logic (filters, deck rounds, community input and error mapping); UI text in all three languages lives in `ui-copy.ts` / `community-copy.ts`,
     and actions return error codes that the client words in the page's language
   - `components/`, `hooks/`, `types/`, `fixtures/` (test data)
-- `src/features/account/`: Google sign-in, the header user menu and the profile page
+- `src/features/account/`: Google and email + password sign-in (`/sign-in`, `/sign-up`,
+  `/forgot-password`, `/reset-password`), the header user menu and the profile page
   (`api/get-current-account.ts`, the session plus the profile once per render; `actions/` for
   sign-in/out and profile updates)
 - `src/features/inspo/`: the Inspo backlog at `/inspo` (`actions/` for
@@ -94,6 +95,8 @@ skill docs and vendor references this project follows.
   saved new entry's page is hidden; otherwise the next new entry would reuse its id
 - `src/proxy.ts`: refreshes the session cookie on every request (`refreshSession`)
 - `src/app/auth/callback/route.ts`: exchanges the OAuth code for a session
+- `src/app/auth/confirm/route.ts`: exchanges the token of an emailed link (confirm your
+  address, choose a new password) for a session; the emails are `supabase/templates/`
 - `src/types/database.ts`: generated; regenerate with `npm run db:types`, never edit by hand
 
 ## Decisions
@@ -116,6 +119,18 @@ skill docs and vendor references this project follows.
   Identity comes from `SessionStore.findSignedInUser()` (`getClaims()`, never `getSession()`). Anything reading the
   session renders inside `<Suspense>` (Cache Components), and every Server Action checks the
   session itself.
+- **Email + password sign-in** sits next to Google. A new account must confirm its address
+  before the first sign-in; the name asked at sign-up reaches `profiles` through
+  `handle_new_user` (`full_name` metadata). Emailed links carry a token hash to our own
+  `/auth/confirm`, so they work in any browser (the default PKCE link only works in the one
+  that asked). There is no "current password" form: the profile page and "forgot password"
+  both email a link to `/reset-password`, because a Google account may have no password and
+  the auth service can't say whether it has. Sign-up and the password link answer the same
+  whether or not the address has an account. Changing the password ends the user's other
+  sessions (the auth service does that). It is unrelated to a private journal's passphrase.
+  Supabase sends the emails, through Resend as its SMTP server in production and to Mailpit
+  locally; the app has no email code. Both routes redirect on the request's Host
+  (`resolveRequestOrigin`), because outside Vercel Next.js reports `localhost`.
 - **Filter state is in the URL** (`?collection=&lang=&category=&tag=`); changing it
   re-renders the page on the server, and the deck resets via its `key`. Tags only apply to app
   prompts.

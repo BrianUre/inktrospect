@@ -23,6 +23,18 @@ const clientErrors = {
     code: "PGRST116",
     message: "JSON object requested, 0 rows returned",
   },
+  wrongPassword: {
+    code: "invalid_credentials",
+    message: "Invalid login credentials",
+  },
+  unconfirmedEmail: {
+    code: "email_not_confirmed",
+    message: "Email not confirmed",
+  },
+  tooManyEmails: {
+    code: "over_email_send_rate_limit",
+    message: "email rate limit exceeded",
+  },
   connectionFailure: { code: "08006", message: "connection failure" },
   withoutCode: { message: "Failed to fetch" },
 };
@@ -37,6 +49,8 @@ const errorKinds = {
   forbidden: "forbidden",
   missingReference: "missing-reference",
   notFound: "not-found",
+  invalidCredentials: "invalid-credentials",
+  emailNotConfirmed: "email-not-confirmed",
   invalidData: "invalid-data",
   unknown: "unknown",
 } as const;

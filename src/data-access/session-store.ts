@@ -1,5 +1,10 @@
 import { err, ok, type Result } from "@/types/result";
-import type { SessionUserInterface } from "@/types/session";
+import type {
+  EmailLinkType,
+  PasswordCredentialsInterface,
+  PasswordSignUpInterface,
+  SessionUserInterface,
+} from "@/types/session";
 
 import { DataAccessError, toDataAccessError } from "./data-access-error";
 import type { DatabaseClient } from "./database-client";
@@ -62,6 +67,121 @@ class SessionStore {
     code: string,
   ): Promise<Result<null, DataAccessError>> {
     const { error } = await this.client.auth.exchangeCodeForSession(code);
+
+    if (error) {
+      return err(toDataAccessError(error));
+    }
+
+    return ok(null);
+  }
+
+  /**
+   * Creates an account with a password and emails its confirmation link. The
+   * name lands in `profiles.display_name` through the `handle_new_user`
+   * trigger. Called by the `signUpWithPassword` Server Action.
+   * @param signUp The name, email, password, and where the emailed link ends up.
+   * @returns Nothing on success, which the auth service also answers for an
+   *   address that already has an account (it sends no email then), so the
+   *   caller can't tell the two apart. Fails with `rate-limited` or
+   *   `invalid-input` (an address or password the auth service refuses).
+   */
+  async signUpWithPassword({
+    displayName,
+    email,
+    password,
+    redirectTo,
+  }: PasswordSignUpInterface): Promise<Result<null, DataAccessError>> {
+    const { error } = await this.client.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { full_name: displayName },
+        emailRedirectTo: redirectTo,
+      },
+    });
+
+    if (error) {
+      return err(toDataAccessError(error));
+    }
+
+    return ok(null);
+  }
+
+  /**
+   * Signs in with an email and password, setting the session cookie. Called
+   * by the `signInWithPassword` Server Action.
+   * @param credentials The email and password.
+   * @returns Nothing on success. Fails with `invalid-credentials`,
+   *   `email-not-confirmed` or `rate-limited`.
+   */
+  async signInWithPassword({
+    email,
+    password,
+  }: PasswordCredentialsInterface): Promise<Result<null, DataAccessError>> {
+    const { error } = await this.client.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      return err(toDataAccessError(error));
+    }
+
+    return ok(null);
+  }
+
+  /**
+   * Emails a link that lets the account's owner choose a new password. Called
+   * by the `requestPasswordLink` Server Action.
+   * @param email The account's address.
+   * @returns Nothing on success, also when no account has that address (no
+   *   email is sent then). Fails with `rate-limited`.
+   */
+  async sendPasswordLink(
+    email: string,
+  ): Promise<Result<null, DataAccessError>> {
+    const { error } = await this.client.auth.resetPasswordForEmail(email);
+
+    if (error) {
+      return err(toDataAccessError(error));
+    }
+
+    return ok(null);
+  }
+
+  /**
+   * Trades the one-time token of an emailed link for a session cookie. Called
+   * by the `/auth/confirm` route.
+   * @param tokenHash The token the link carried.
+   * @param type What the link is for.
+   * @returns Nothing on success. Fails when the link is expired, already used
+   *   or made up.
+   */
+  async confirmEmailLink(
+    tokenHash: string,
+    type: EmailLinkType,
+  ): Promise<Result<null, DataAccessError>> {
+    const { error } = await this.client.auth.verifyOtp({
+      token_hash: tokenHash,
+      type,
+    });
+
+    if (error) {
+      return err(toDataAccessError(error));
+    }
+
+    return ok(null);
+  }
+
+  /**
+   * Sets the signed-in user's password. The auth service ends the user's
+   * other sessions when it changes. Called by the `setPassword` Server Action.
+   * @param password The new password.
+   * @returns Nothing on success. Fails with `invalid-input` when the auth
+   *   service refuses the password (too weak, or the current one).
+   */
+  async setPassword(password: string): Promise<Result<null, DataAccessError>> {
+    const { error } = await this.client.auth.updateUser({ password });
 
     if (error) {
       return err(toDataAccessError(error));

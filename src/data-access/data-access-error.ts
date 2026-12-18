@@ -20,6 +20,10 @@ type DataAccessErrorKind =
   | "rate-limited"
   /** Our own triggers found a per-user total reached (SQLSTATE `IN413`). */
   | "limit-reached"
+  /** The email and password don't match an account. */
+  | "invalid-credentials"
+  /** The password is right, but the account's email was never confirmed. */
+  | "email-not-confirmed"
   /** The database answered with a shape the app doesn't recognise. */
   | "invalid-data"
   /** Anything else: a network failure, an unexpected database error. */
@@ -38,7 +42,7 @@ class DataAccessError {
   ) {}
 }
 
-/** SQLSTATEs (and the client's own codes) mapped to the kind they mean. */
+/** SQLSTATEs (and the client's and the auth service's own codes) mapped to the kind they mean. */
 const KIND_BY_CODE: Readonly<Record<string, DataAccessErrorKind>> = {
   // Raised by the triggers and functions in `supabase/migrations/`.
   IN409: "conflict",
@@ -51,6 +55,15 @@ const KIND_BY_CODE: Readonly<Record<string, DataAccessErrorKind>> = {
   "42501": "forbidden",
   // The client's code for "a single row was asked for and none matched".
   PGRST116: "not-found",
+  // The auth service's codes, for sign-up, sign-in and password changes.
+  invalid_credentials: "invalid-credentials",
+  email_not_confirmed: "email-not-confirmed",
+  user_already_exists: "already-exists",
+  weak_password: "invalid-input",
+  same_password: "invalid-input",
+  email_address_invalid: "invalid-input",
+  over_email_send_rate_limit: "rate-limited",
+  over_request_rate_limit: "rate-limited",
 };
 
 /**

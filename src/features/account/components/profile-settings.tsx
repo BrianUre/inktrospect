@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { signOut } from "../actions/sign-out";
 import { getCurrentAccount } from "../api/get-current-account";
 import { AccountAvatar } from "./account-avatar";
+import { PasswordSettings } from "./password-settings";
 import { ProfileForm } from "./profile-form";
 
 const SIGN_IN_PATH = "/sign-in?next=%2Fprofile";
@@ -34,12 +35,16 @@ async function ProfileSettings(): Promise<ReactElement> {
               {account.value.displayName ?? "Your account"}
             </p>
             <p className="truncate text-sm text-slate-500">
-              Signed in with Google
+              {account.value.email}
             </p>
           </div>
         </div>
         <ProfileForm account={account.value} />
       </section>
+
+      {account.value.email === null ? null : (
+        <PasswordSettings email={account.value.email} />
+      )}
 
       <form action={signOut}>
         <SubmitButton variant="outline" data-testid="profile-sign-out">

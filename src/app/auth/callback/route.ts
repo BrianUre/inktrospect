@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getDataAccess } from "@/data-access/server";
 import { resolveRedirectPath } from "@/features/account/utils/redirect-path";
+import { resolveRequestOrigin } from "@/features/account/utils/request-origin";
 
 const CALLBACK_FAILED_PATH = "/sign-in?error=callback-failed";
 
@@ -12,7 +13,8 @@ const CALLBACK_FAILED_PATH = "/sign-in?error=callback-failed";
  * @returns A redirect to `next`, or to the sign-in page when the exchange fails.
  */
 async function GET(request: NextRequest): Promise<NextResponse> {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = resolveRequestOrigin(request.headers, request.nextUrl.origin);
   const code = searchParams.get("code");
   const next = resolveRedirectPath(searchParams.get("next"));
 

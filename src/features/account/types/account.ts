@@ -17,4 +17,43 @@ interface ProfileInputInterface {
   displayName: string;
 }
 
-export type { AccountInterface, ProfileInputInterface, ProfileInterface };
+/** The sign-up form, parsed. */
+interface SignUpInputInterface {
+  displayName: string;
+  email: string;
+  password: string;
+}
+
+/** The sign-in form, parsed. */
+interface SignInInputInterface {
+  email: string;
+  password: string;
+}
+
+/** A form that only asks for the account's address, parsed. */
+interface EmailInputInterface {
+  email: string;
+}
+
+/** The "choose a new password" form, parsed. */
+interface NewPasswordInputInterface {
+  password: string;
+}
+
+/** What a refused credentials action hands back to its form. */
+interface CredentialsActionErrorInterface {
+  code: string;
+  message: string;
+  fieldErrors: Partial<Record<string, string>>;
+}
+
+export type {
+  AccountInterface,
+  CredentialsActionErrorInterface,
+  EmailInputInterface,
+  NewPasswordInputInterface,
+  ProfileInputInterface,
+  ProfileInterface,
+  SignInInputInterface,
+  SignUpInputInterface,
+};
